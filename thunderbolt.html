@@ -6,7 +6,8 @@
 <style>
   html, body { margin:0; padding:0; background:#05060f; height:100%; overflow:hidden; }
   #wrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
-  canvas { image-rendering:pixelated; box-shadow:0 0 40px rgba(80,120,255,.25); background:#05060f; }
+  /* fit any viewport while keeping the 480×720 (2:3) internal resolution */
+  canvas { image-rendering:pixelated; box-shadow:0 0 40px rgba(80,120,255,.25); background:#05060f; height:min(100vh, calc(1.5*100vw)); width:auto; }
 </style>
 </head>
 <body>
@@ -89,6 +90,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 document.addEventListener('visibilitychange', () => { if(document.hidden && state===1) paused = true; });
+addEventListener('blur', () => { if(state===1) paused = true; });   // window loses focus → pause too
 
 /* ---------------- game state ---------------- */
 let state = 0;            // 0 title, 1 playing, 2 dead (game over), 3 wave-clear banner handled in-play
@@ -158,6 +160,7 @@ function boom(x,y,n=18,speed=3.5,cols=['#ffd27f','#ff9a4d','#ffe9b0']){
     const a = rand(0,6.28), s = rand(.5,speed);
     particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(18,42),max:42,r:rand(1.5,3.5),col:cols[irand(0,cols.length-1)]});
   }
+  while(particles.length>420) particles.shift(); // perf guard: cap total particles (drop oldest)
 }
 function shake(t,mag){ shakeT=Math.max(shakeT,t); shakeMag=Math.max(shakeMag,mag); }
 
@@ -182,6 +185,9 @@ function spawnEnemy(type, x, y, opts={}){
 /* ---------------- waves & bosses ---------------- */
 function startWave(n){
   waveNum = n; waveTimer = 0; spawnQueue = [];
+  waveBreath = 90;                // breather after this wave is cleared (module-level so it counts down)
+  waveBannerT = waveBannerMax;    // "WAVE N" banner — boss waves show a warning instead
+  waveBossWarn = (n % 5 === 0);
   const q = spawnQueue;
   if(n % 5 === 0) { // boss wave
     q.push({t:90, fn:()=>{ spawnBoss(n); }});
@@ -260,6 +266,7 @@ function gameOver(){
 /* ---------------- update ---------------- */
 function update(){
   frame++;
+  musicUpdate();   // chiptune loop (self-guards on state/pause/mute)
   // stars always scroll
   for(const layer of starLayers) for(const s of layer){
     s.y += s.s*0.6; if(s.y>H){ s.y=0; s.x=rand(0,W); }
@@ -269,6 +276,7 @@ function update(){
   if(state===0){ return; } // title: only stars move
   if(paused) return;
   if(state!==1) { updateParticles(); return; }
+  if(waveBannerT>0) waveBannerT--;   // banner freezes while paused
 
   /* --- player movement --- */
   let dx=0, dy=0;
@@ -296,12 +304,15 @@ function update(){
   for(let i=spawnQueue.length-1;i>=0;i--){
     if(waveTimer>=spawnQueue[i].t){ spawnQueue[i].fn(); spawnQueue.splice(i,1); }
   }
-  // wave clear (short breather before the next wave)
-  let waveClearT = 90;
+  // wave clear (short breather before the next wave; counter lives at module level so it actually counts down)
   if(!boss && spawnQueue.length===0 && enemies.length===0){
-    waveClearT--;
-    if(waveClearT<=0) startWave(waveNum+1);
+    waveBreath--;
+    if(waveBreath<=0) startWave(waveNum+1);
   }
+
+  /* --- combo decay & score popups --- */
+  if(combo>0){ comboTimer--; if(comboTimer<=0) combo=0; }
+  for(let i=floaters.length-1;i>=0;i--){ const f=floaters[i]; f.y-=.7; if(--f.life<=0) floaters.splice(i,1); }
 
   /* --- player bullets --- */
   for(let i=playerBullets.length-1;i>=0;i--){
@@ -326,8 +337,13 @@ function update(){
     const e = enemies[i]; e.t++;
     if(e.mode==='sine'){ e.x = e.baseX + Math.sin(e.phase + e.t*0.05)*46; e.y += e.vy; }
     else if(e.mode==='dive'){ e.x+=e.vx; e.y+=e.vy; }
-    else if(e.mode==='strafe'){
-      if(e.y<120) e.y+=e.vy; else { e.x += (Math.sin(e.t*0.03)>0?1:-1)*1.6; e.baseX=e.x; }
+    else if(e.mode==='strafe'){ // hover & strafe, then peel away down-screen so waves can always clear
+      if(e.y<120) e.y+=e.vy;
+      else {
+        e.strafeT = (e.strafeT||0)+1;
+        if(e.strafeT>480) e.y += 3;   // ~8s of strafing, then dive off-screen
+        else { e.x += (Math.sin(e.t*0.03)>0?1:-1)*1.6; e.baseX=e.x; }
+      }
     }
     else e.y += e.vy;
 
@@ -351,7 +367,10 @@ function update(){
 
     // off-screen cleanup / ramming
     if(e.hp<=0){
-      score+=e.score; boom(e.x,e.y, e.type==='tank'?26:14, 3.5); sfx('square',300,.12,.1,-200);
+      kills++; combo++; comboTimer=180; if(combo>maxCombo) maxCombo=combo;  // ~3s to keep the streak alive
+      const pts = e.score*mult(); score+=pts;
+      floater(e.x, e.y-8, '+'+pts+(mult()>1?' x'+mult():''), mult()>1?'#ffd24d':'#9fe8ff');
+      boom(e.x,e.y, e.type==='tank'?26:14, 3.5); sfx('square',300,.12,.1,-200);
       dropPowerup(e.x,e.y); enemies.splice(i,1); continue;
     }
     if(e.y>H+40||e.x<-60||e.x>W+60){ enemies.splice(i,1); continue; }
@@ -368,6 +387,10 @@ function update(){
       // movement: slow sine drift
       b.x = W/2 + Math.sin(b.t*0.008)*(W*0.28);
       b.y = 120 + Math.sin(b.t*0.013)*26;
+
+      // hull contact hurts (forgiving hitbox)
+      const rr=(b.r+P.r-4)*(b.r+P.r-4);
+      if(dist2(b.x,b.y,P.x,P.y)<rr) hitPlayer(1);
 
       const frac = b.hp/b.maxHp;
       b.fireCd--;
@@ -573,6 +596,31 @@ function draw(){
   }
   ctx.globalAlpha=1;
 
+  // score popups (rise & fade)
+  for(const f of floaters){
+    ctx.globalAlpha = clamp(f.life/52,0,1);
+    ctx.fillStyle=f.col; ctx.font='bold 12px monospace'; ctx.textAlign='center';
+    ctx.fillText(f.txt,f.x,f.y);
+  }
+  ctx.globalAlpha=1;
+
+  // wave banner / boss warning (fades out over its last third)
+  if(waveBannerT>0 && state===1){
+    const a = clamp(waveBannerT/40, 0, 1); // hold full, fade out over the final ~40 frames
+    ctx.textAlign='center';
+    if(waveBossWarn){
+      if((frame>>3)%2===0){
+        ctx.fillStyle=`rgba(255,80,80,${a})`; ctx.font='bold 34px monospace';
+        ctx.fillText('⚠ WARNING ⚠', W/2, H*0.36);
+        ctx.fillStyle=`rgba(255,170,120,${a})`; ctx.font='bold 15px monospace';
+        ctx.fillText('BOSS APPROACHING — WAVE '+waveNum, W/2, H*0.41);
+      }
+    } else {
+      ctx.fillStyle=`rgba(159,232,255,${a})`; ctx.font='bold 34px monospace';
+      ctx.fillText('WAVE '+waveNum, W/2, H*0.36);
+    }
+  }
+
   // flash overlay
   if(flashT>0){ flashT--; ctx.fillStyle=`rgba(${flashCol},${flashT/40})`; ctx.fillRect(0,0,W,H); }
 
@@ -596,6 +644,10 @@ function draw(){
     for(let i=0;i<bombs;i++){ ctx.fillStyle='#ffd24d'; ctx.fillRect(12+i*13, 92, 9, 9); }
     ctx.fillStyle='#8fa3ff'; ctx.textAlign='right';
     ctx.fillText('WAVE '+waveNum, W-12, 64);
+    if(mult()>1){ // active combo multiplier
+      ctx.fillStyle='#ffd24d'; ctx.font='bold 12px monospace';
+      ctx.fillText('COMBO x'+mult(), W-12, 80);
+    }
     if(paused){
       ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillRect(0,H/2-40,W,80);
       ctx.fillStyle='#fff'; ctx.font='bold 24px monospace'; ctx.textAlign='center';
@@ -621,7 +673,7 @@ function drawTitle(){
   }
   ctx.fillStyle='#9fb0d8'; ctx.font='12px monospace';
   ctx.fillText('MOVE: WASD / ARROWS      FIRE: SPACE (hold)', W/2, H*0.68);
-  ctx.fillText('BOMB: X        PAUSE: P', W/2, H*0.72);
+  ctx.fillText('BOMB: X      PAUSE: P      MUTE: M', W/2, H*0.72);
   ctx.fillStyle='#ffd24d';
   ctx.fillText('HI-SCORE '+hiScore.toString().padStart(7,'0'), W/2, H*0.82);
 
@@ -635,14 +687,17 @@ function drawGameOver(){
   ctx.fillStyle='#ff6b6b'; ctx.font='bold 38px monospace';
   ctx.fillText('GAME OVER', W/2, H*0.4);
   ctx.fillStyle='#fff'; ctx.font='16px monospace';
-  ctx.fillText('SCORE '+score.toString().padStart(7,'0'), W/2, H*0.5);
-  if(score>=hiScore && score>0){ ctx.fillStyle='#ffd24d'; ctx.fillText('NEW HI-SCORE!', W/2, H*0.55); }
+  ctx.fillText('SCORE '+score.toString().padStart(7,'0'), W/2, H*0.48);
+  if(score>=hiScore && score>0){ ctx.fillStyle='#ffd24d'; ctx.fillText('NEW HI-SCORE!', W/2, H*0.53); }
+  ctx.fillStyle='#9fb0d8'; ctx.font='13px monospace';
+  ctx.fillText('WAVE '+waveNum+'   ·   KILLS '+kills+'   ·   MAX COMBO x'+multAt(maxCombo), W/2, H*0.575);
   if((frame>>4)%2===0){ ctx.fillStyle='#9fe8ff'; ctx.font='bold 15px monospace'; ctx.fillText('PRESS ENTER TO RETRY', W/2, H*0.65); }
 }
 
 /* ---------------- state transitions ---------------- */
 function startGame(){
   score=0; lives=3; bombs=2; waveNum=0;
+  combo=0; comboTimer=0; maxCombo=0; kills=0; floaters.length=0;   // run stats reset
   playerBullets.length=0; enemyBullets.length=0; enemies.length=0; particles.length=0; powerups.length=0;
   boss=null; paused=false;
   resetPlayer();

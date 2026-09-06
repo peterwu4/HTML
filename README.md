@@ -1,18 +1,19 @@
 # Thunderbolt ⚡ 雷電射擊
 
-Standalone vertical-scrolling arcade shooter — one HTML file, zero dependencies: no assets, no libraries, no network. Open it in any modern browser and play.
-單一 HTML 檔案的直式捲軸射擊遊戲，完全無外部依賴（無素材、無函式庫、無網路），用瀏覽器開啟即玩。
+Standalone vertical-scrolling arcade shooter — the game is a single HTML file (plus a small landing page), zero dependencies: no assets, no libraries, no network. Open it in any modern browser and play.
+遊戲為單一 HTML 檔案（另附小型首頁），直式捲軸射擊，完全無外部依賴（無素材、無函式庫、無網路），用瀏覽器開啟即玩。
 
 ## Files | 檔案
 
 | File | What it is |
 | --- | --- |
+| `index.html` | Landing page (GitHub Pages entry point) with a PLAY button 首頁（Pages 入口）與開始按鈕 |
 | `thunderbolt.html` | The whole game — code, art and sound in one file 遊戲本體 |
 | `README.md` | This document 本說明文件 |
 
 ## Run | 執行
 
-- Double-click / open `thunderbolt.html` in any modern browser. 直接用瀏覽器開啟即可。
+- Double-click / open `index.html` (landing page) or `thunderbolt.html` directly in any modern browser. 直接用瀏覽器開啟首頁或遊戲即可。
 - Hi-score persists per-browser via `localStorage` (key `tb_hi`). 最高分存在瀏覽器 localStorage（鍵名 `tb_hi`）。
 
 ## Controls | 操作
@@ -22,7 +23,7 @@ Standalone vertical-scrolling arcade shooter — one HTML file, zero dependencie
 | WASD / Arrow keys | Move 移動 |
 | Space / Z / J (hold) | Fire — hold for auto-fire 射擊（按住連發） |
 | X / K | Bomb: clears enemy bullets and damages all enemies/boss 炸彈（清彈幕並傷害所有敵機/Boss） |
-| P | Pause 暫停（auto-pauses when the tab is hidden 切換分頁時自動暫停） |
+| P | Pause 暫停（auto-pauses when the tab is hidden or the window loses focus 切換分頁／失去焦點時自動暫停） |
 | M | Mute / unmute 靜音切換 |
 | Enter | Start / retry 開始／重玩 |
 
@@ -31,14 +32,16 @@ Standalone vertical-scrolling arcade shooter — one HTML file, zero dependencie
 - Endless waves of four enemy types — drone, dart, gunner, tank; a boss (THUNDERBOLT MK-N) every 5th wave. 無限波次，四種敵機（無人機、飛鏢、炮手、坦克），每第 5 波出現 Boss。
 - The player has 3 HP hearts plus 3 lives; taking a hit grants brief invulnerability, losing all hearts costs a life and resets the weapon to level 1. 玩家有 3 點血量加 3 條命；受擊後短暂无敵，血量歸零扣一條命並把武器重置回等級 1。
 - Power-ups: **P** weapon upgrade (4 levels), **H** repair, **B** extra bomb (max 5). 道具：**P** 武器升級（共 4 級）、**H** 修復、**B** 額外炸彈（最多 5）。
-- Bosses cycle through bullet patterns — rings, aimed fans and spread bursts — that speed up as their HP drops. Boss HP bar shows at the top during a fight. Boss 循環釋放多種彈幕（環形、指向扇形、散射），血量越低越快；戰鬥時頂部顯示 Boss 血條。
+- Combo multiplier — chain kills within ~3 s to build up to an x8 score multiplier; the HUD shows a "COMBO" badge and every kill pops a floating "+points". 連擊倍率——約 3 秒內連續擊墜可累積最高 x8 分數倍率；HUD 顯示 COMBO 標誌，每次擊墜浮現加分字。
+- Bosses cycle through bullet patterns — rings, aimed fans and spread bursts — that speed up as their HP drops; touching the hull costs a heart. A red "WARNING" banner precedes each boss wave, and every wave opens with a "WAVE N" banner. Boss 循環釋放多種彈幕（環形、指向扇形、散射），血量越低越快；碰到船身會扣血。每波 Boss 前有紅色警告橫幅，每波開始顯示 WAVE N 橫幅。
 
 ## Tech notes | 技術備註
 
-- Single file: canvas rendering on a fixed 60 Hz step loop; all art is drawn code (no images); audio is a tiny WebAudio oscillator synth with a lookahead scheduler for the music engine. 單一檔案：canvas 以固定 60Hz 步進迴圈渲染；所有圖形皆為程式繪製（無圖片）；音效由 WebAudio 振蕩器合成，音樂引擎使用預排程（lookahead scheduler）。
-- Performance guards cap particles and entity counts so heavy bullet-hell frames stay smooth. 粒子與實體數量有上限保護，確保高密度彈幕時依然流暢。
+- Single file: canvas rendering on a fixed 60 Hz step loop (the canvas scales responsively to the window while keeping its 2:3 ratio); all art is drawn code (no images); audio is a tiny WebAudio oscillator synth — SFX plus a scheduled chiptune music loop that plays during gameplay. 單一檔案：canvas 以固定 60Hz 步進迴圈渲染（畫布隨視窗等比縮放、維持 2:3）；所有圖形皆為程式繪製（無圖片）；音效與遊戲中的電音音樂皆由 WebAudio 振蕩器合成。
+- Performance guards cap particles (max 420) and entity counts so heavy bullet-hell frames stay smooth. 粒子上限 420 並限制實體數量，確保高密度彈幕時依然流暢。
 
 ## Change log | 更新記錄
 
 - Initial build — waves, four enemy types, boss every 5th wave, power-ups, bombs, particles / screen shake / flash, synth SFX, hi-score. 初始版本：波次、四種敵機、每第 5 波 Boss、道具、炸彈、粒子／震屏／閃光、合成音效、最高分。
 - 2026-09-06 — Relocated to this folder with a dedicated README; audio engine refactored into a schedulable synth (music loop ready), mute key `M` and auto-pause on tab switch added. 遷移至本資料夾並附專屬說明；音訊引擎重構為可排程合成器（音樂迴路就緒），新增靜音鍵 M 與切換分頁自動暫停。
+- 2026-09-06 (optimization pass) — Fixed the wave-progression bug that froze the game on wave 1; strafe gunners now peel off after ~8 s so every wave can always clear; chiptune music loop now plays in-game; added combo multiplier (up to x8) with floating score popups, "WAVE N" and boss-warning banners, run stats on the game-over screen (wave · kills · max combo), boss contact damage, a 420-particle cap, responsive canvas scaling, and auto-pause when the window loses focus. 修復卡在第 1 波的波次推進錯誤；橫移炮手約 8 秒後離場，確保每波都能結束；電音音樂迴路正式於遊戲中播放；新增連擊倍率（最高 x8）與加分浮字、WAVE N／Boss 警告橫幅、結算畫面統計（波次・擊墜數・最大連擊）、Boss 碰撞傷害、420 粒子上限、畫布響應式縮放，以及視窗失去焦點時自動暫停。
