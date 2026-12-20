@@ -83,9 +83,13 @@ function musicUpdate(){
 const keys = {};
 addEventListener('keydown', e => {
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+  if(e.repeat) return;   // ignore OS auto-repeat: no bomb/P/M spam; held keys stay set from the first press
   keys[e.key.toLowerCase()] = true;
   if((e.key==='p'||e.key==='P') && (state===1||state===2)) paused = !paused;
   if(e.key==='m' || e.key==='M') muted = !muted;
+  if(e.repeat) return;                       // ignore OS key-repeat for one-shot actions
+  if(e.key==='Enter' && (state===0 || state===2)) startGame();
+  if((e.key==='x' || e.key==='X' || e.key==='k' || e.key==='K') && state===1 && !paused && bombs>0) useBomb();
   ac() && AC.resume && AC.resume();
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -95,7 +99,10 @@ addEventListener('blur', () => { if(state===1) paused = true; });   // window lo
 /* ---------------- game state ---------------- */
 let state = 0;            // 0 title, 1 playing, 2 dead (game over), 3 wave-clear banner handled in-play
 let paused = false;
-let score = 0, hiScore = +(localStorage.getItem('tb_hi')||0);
+/* hi-score storage: private/sandboxed browsing contexts can make localStorage throw —
+   fall back to an in-memory score so the game still runs (and still shows HI-SCORE). */
+let score = 0, hiScore = 0, newHi = false;
+try { hiScore = +(localStorage.getItem('tb_hi') || 0) || 0; } catch (e) {}
 let lives = 3, bombs = 2;
 let waveNum = 0;
 let frame = 0;
@@ -260,7 +267,7 @@ function useBomb(){
 
 function gameOver(){
   state=2;
-  if(score>hiScore){ hiScore=score; localStorage.setItem('tb_hi', hiScore); }
+  if(score>hiScore){ hiScore=score; newHi = true; try { localStorage.setItem('tb_hi', hiScore); } catch (e) {} }
 }
 
 /* ---------------- update ---------------- */
@@ -294,10 +301,6 @@ function update(){
   if(P.fireCd>0) P.fireCd--;
   const holding = keys[' ']||keys['z']||keys['j'];
   if(holding && P.fireCd===0){ firePlayerBullets(); P.fireCd = 7; }
-  if(keys['x']||keys['k']){ // bomb
-    keys['x']=false; keys['k']=false;
-    if(bombs>0) useBomb();
-  }
 
   /* --- spawn queue --- */
   waveTimer++;
