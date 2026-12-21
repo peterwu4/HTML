@@ -47,7 +47,14 @@ const code = m[1] + `
   get overT() { return overT; },
   get player() { return player; },
   get boss() { return boss; },
-  startGame, fireBomb, playerHit,
+  get weapon() { return weapon; },
+  get power() { return power; },
+  get wl() { return wl; },
+  get bullets() { return bullets; },
+  get items() { return items; },
+  get player() { return player; },
+  get state() { return state; },
+  startGame, fireBomb, playerHit, pickup, firePrimary,
 };`;
 (0, eval)(code);
 const T = globalThis.__T;
@@ -144,6 +151,37 @@ try {
   /* 8. resize handler runs without errors */
   (listeners.resize || []).forEach(f => f({}));
   frames(5);
+
+  /* 9. weapon system: vulcan default; chips swap weapons; same-colour upgrades; P item powers up; plasma homes */
+  let gw = 0;
+  while (T.state !== 'play' && gw++ < 40) frames(30);
+  assert(T.state === 'play', 'weapon section reached play state (got "' + T.state + '")');
+  assert(T.weapon === 'vulcan', 'weapon resets to vulcan on restart (got "' + T.weapon + '")');
+  T.bullets.length = 0;
+  T.firePrimary();
+  assert(T.bullets.length === 2, 'vulcan power 1 fires 2 bullets (got ' + T.bullets.length + ')');
+  T.pickup({ type: 'chipP' });
+  assert(T.weapon === 'plasma', 'chipP switches weapon to plasma (got "' + T.weapon + '")');
+  T.bullets.length = 0;
+  T.firePrimary();
+  assert(T.bullets.length === 1 && T.bullets[0].kind === 'plasma' && T.bullets[0].homing === 1,
+    'plasma fires one homing plasma bolt at power 1 (got ' + T.bullets.length + ' bullet(s), kind "' + (T.bullets[0] && T.bullets[0].kind) + '")');
+  T.pickup({ type: 'chipP' });
+  assert(T.power === 2, 'same-colour chipP upgrades power to 2 (got ' + T.power + ')');
+  T.bullets.length = 0;
+  T.firePrimary();
+  assert(T.bullets.length === 2, 'plasma power 2 fires 2 bolts (got ' + T.bullets.length + ')');
+  T.pickup({ type: 'chipL' });
+  assert(T.weapon === 'laser', 'chipL switches weapon to laser (got "' + T.weapon + '")');
+  assert(T.power === 1, 'switching to an untouched colour starts it at power 1 (got ' + T.power + ')');
+  T.bullets.length = 0;
+  T.firePrimary();
+  assert(T.bullets.length === 1 && T.bullets[0].kind === 'laser', 'laser fires one straight bolt at power 1 (got ' + T.bullets.length + ')');
+  T.pickup({ type: 'power' });
+  assert(T.power === 2, 'P item raises current weapon power to 2 (got ' + T.power + ')');
+  T.bullets.length = 0;
+  T.firePrimary();
+  assert(T.bullets.length === 3, 'laser power 2 fires 3 bolts (got ' + T.bullets.length + ')');
   console.log(failures === 0 ? 'PASS: ' + file + ' smoke test OK' : 'FAIL: ' + failures + ' assertion(s) failed');
 } catch (e) {
   console.error('RUNTIME ERROR: ' + (e && e.stack || e));
