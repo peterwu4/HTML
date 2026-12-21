@@ -330,8 +330,10 @@ function drawBullets(){for(const b of bullets){
     else if(b.kind==='laser'){cx.fillStyle='#5ac8ff';cx.fillRect(b.x-1,b.y-7,2,12);}
     else{cx.fillStyle=b.homing?'#ffd23d':'#7df9ff';
       cx.fillRect(b.x-1,b.y-4,2,7);}}
-  for(const b of ebullets){cx.fillStyle='#ff8a5a';
-    cx.beginPath();cx.arc(b.x,b.y,2.5,0,7);cx.fill();}}
+  for(const b of ebullets){cx.fillStyle='rgba(255,110,50,0.30)';
+    cx.beginPath();cx.arc(b.x,b.y,4.5,0,7);cx.fill();
+    cx.fillStyle='#ff8a5a';cx.beginPath();cx.arc(b.x,b.y,2.8,0,7);cx.fill();
+    cx.fillStyle='#ffe2ae';cx.beginPath();cx.arc(b.x,b.y,1.1,0,7);cx.fill();}}
 function drawItems(){for(const it of items){
   cx.fillStyle=it.type==='power'?'#37c8ff':it.type==='bomb'?'#ffd23d':it.type==='missile'?'#7dff6a':it.type==='chipL'?'#5ab8ff':it.type==='chipP'?'#c86aff':'#ff9a3d';
   cx.fillRect(it.x-6,it.y-6,12,12);
