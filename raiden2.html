@@ -19,6 +19,26 @@ const W=224,H=320;
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 function fit(){const s=Math.max(1,Math.min(Math.floor(innerWidth/W),Math.floor(innerHeight/H)));cv.width=W;cv.height=H;cv.style.width=W*s+'px';cv.style.height=H*s+'px';}
 addEventListener('resize',fit);fit();
+/* ---- 觸控操作（手機）：拖曳＝移動＋按住自動開火、畫面按鈕（炸彈／暫停）、點觸開始 ---- */
+let tFly=null,tBmb=null,tOffX=0,tOffY=0;
+const tBombBtn={x:W-26,y:H-26,r:17},tPauseBtn={x:W-16,y:16,r:12};
+function tXY(t){const r=cv.getBoundingClientRect();return{x:(t.clientX-r.left)*W/r.width,y:(t.clientY-r.top)*H/r.height};}
+function tHit(p,b){const dx=p.x-b.x,dy=p.y-b.y;return dx*dx+dy*dy<=b.r*b.r;}
+function tMove(p){if(!player)return;player.x=p.x+tOffX;player.y=p.y+tOffY;}
+addEventListener('touchstart',e=>{e.preventDefault();
+  for(const t of e.changedTouches){const p=tXY(t);
+    if(tHit(p,tPauseBtn)&&state==='play'){paused=!paused;continue;}
+    if(state!=='play'||paused){if(state==='title'||(state==='over'&&overT<=0)){overSaved=false;startGame();}continue;}
+    if(tHit(p,tBombBtn)){keys['KeyB']=1;tBmb=t.identifier;continue;}
+    if(tFly===null&&player){tFly=t.identifier;tOffX=player.x-p.x;tOffY=player.y-p.y;keys['Space']=1;tMove(p);}}
+  },{passive:false});
+addEventListener('touchmove',e=>{e.preventDefault();
+  for(const t of e.changedTouches)if(t.identifier===tFly&&player)tMove(tXY(t));
+  },{passive:false});
+function tEnd(e){for(const t of e.changedTouches){
+  if(t.identifier===tFly){tFly=null;keys['Space']=0;}
+  if(t.identifier===tBmb){tBmb=null;keys['KeyB']=0;}}}
+addEventListener('touchend',tEnd);addEventListener('touchcancel',tEnd);
 /* ---- 輸入 ---- */
 const keys={};
 const down=c=>!!keys[c];
@@ -380,6 +400,13 @@ function draw(){
     cx.fillStyle='rgba(2,6,18,0.5)';cx.fillRect(0,H/2-16,W,32);
     cx.fillStyle='#fff';cx.font='bold 14px monospace';cx.fillText('PAUSED',W/2,H/2+5);
   }
+  if(state==='play'){cx.save();cx.globalAlpha=0.45;
+    cx.fillStyle='#6cf';cx.beginPath();cx.arc(W-26,H-26,17,0,7);cx.fill();
+    cx.fillStyle='#fff';cx.font='bold 15px monospace';cx.textAlign='center';cx.textBaseline='middle';
+    cx.fillText('B',W-26,H-26);
+    cx.beginPath();cx.arc(W-16,16,12,0,7);cx.fill();
+    cx.fillRect(W-21,11,4,10);cx.fillRect(W-15,11,4,10);
+    cx.restore();}
 }
 let lastT=0,acc=0;
 function loop(t){requestAnimationFrame(loop);

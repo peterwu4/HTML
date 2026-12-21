@@ -77,6 +77,7 @@ An original tribute remake of the 1992 Seibu Kaihatsu arcade shooter *Raiden II*
 | P / Esc | Pause 暫停 |
 | M | Mute / unmute — persisted via localStorage 靜音切換（存於 localStorage） |
 | Enter / Space / Z | Start / retry (title & game-over screens) 開始／重新開始 |
+| Touch (mobile) | Drag = move ship + auto-fire while held; on-screen bomb (bottom-right) & pause/resume (top-right) buttons; tap to start on title/game-over 觸控（手機）：拖曳＝移動＋按住自動開火；畫面炸彈／暫停按鈕（右下／右上）；標題／結算點觸開始 |
 
 ## Gameplay | 玩法
 
@@ -90,3 +91,4 @@ An original tribute remake of the 1992 Seibu Kaihatsu arcade shooter *Raiden II*
 
 - 2026-12-21 — Complete build: fixed-step game loop, input handling, state overlays, stage/boss progression, power-ups, particles / screen shake, synth SFX, hi-score persistence; headless smoke test added. 完整版本：固定步長主迴圈、輸入處理、狀態 overlay、關卡／Boss 推進、道具、粒子／震屏、合成音效、最高分持久化；新增 headless 煙霧測試。
 - 2026-12-21 (optimization pass) — Added a BGM sequencer, `M` mute key (persisted via `localStorage`), and auto-pause on window blur / tab switch; entity caps keep heavy bullet-hell frames smooth; bosses are color-coded per stage; a delayed flashing WARNING banner now precedes each boss (with a stage-clear guard); the game-over screen shows score, stage and kills. 新增 BGM 音序器、`M` 靜音鍵（localStorage 保存）與視窗失焦／切換分頁自動暫停；實體上限確保高密度彈幕流暢；Boss 依關次變色；延遲式閃爍 WARNING 警告橫幅（含過關判定保護）；結算畫面顯示分數、關卡與擊墜數。
+- 2026-12-21 (touch controls) — Touch support: drag-to-move with hold-to-auto-fire, on-screen bomb & pause/resume buttons, tap-to-start on title/game-over screens; smoke test extended with 7 touch assertions (drag delta, fire hold/release, bomb button with cooldown gate, pause/resume). 觸控支援：拖曳移動＋按住自動開火、畫面炸彈／暫停按鈕、點觸標題／結算開始；煙霧測試新增 7 項觸控斷言。

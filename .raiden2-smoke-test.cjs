@@ -8,7 +8,7 @@ if (!m) { console.error('FAIL: no <script> block found in ' + file); process.exi
 
 /* ---- browser/DOM stubs ---- */
 const gradient = { addColorStop() {} };
-const canvasStub = { width: 224, height: 320, style: {}, getContext: () => ctxStub };
+const canvasStub = { width: 224, height: 320, style: {}, getContext: () => ctxStub, getBoundingClientRect: () => ({ left: 0, top: 0, width: 224, height: 320 }) };
 const ctxStub = new Proxy({ canvas: canvasStub }, {
   get(t, k) {
     if (k in t) return t[k];
@@ -43,6 +43,7 @@ const code = m[1] + `
   get lives() { return lives; },
   get bombs() { return bombs; },
   get paused() { return paused; },
+  get keys() { return keys; },
   get overT() { return overT; },
   get player() { return player; },
   get boss() { return boss; },
@@ -93,6 +94,27 @@ try {
   assert(T.paused === true, 'KeyP pauses');
   key('KeyP'); frames(2);
   assert(T.paused === false, 'KeyP resumes');
+
+  /* 4b. 觸控：拖曳移動＋按住自動開火、炸彈按鈕、暫停按鈕 */
+  const touch=(type,x,y,id)=>(listeners[type]||[]).forEach(f=>f({changedTouches:[{identifier:id||0,clientX:x,clientY:y}],preventDefault(){}}));
+  touch('touchstart',112,240);
+  assert(T.keys.Space===1,'touch hold synthesizes fire key');
+  const px0=T.player.x,py0=T.player.y;
+  touch('touchmove',60,200); frames(2);
+  assert(T.player.x<px0-40&&T.player.y<py0-30,'touch drag moves player by drag delta');
+  touch('touchend',60,200);
+  assert(T.keys.Space===0,'touch release clears fire key');
+  const bx0=T.player.x,bb=T.bombs;
+  touch('touchstart',198,294,1); frames(50);
+  assert(T.bombs===bb-1,'bomb button fires one bomb (cooldown-gated)');
+  assert(Math.abs(T.player.x-bx0)<1,'bomb button does not move player');
+  touch('touchend',198,294,1);
+  touch('touchstart',208,16,2);
+  assert(T.paused===true,'pause button pauses');
+  touch('touchend',208,16,2);
+  touch('touchstart',208,16,2);
+  assert(T.paused===false,'pause button resumes');
+  touch('touchend',208,16,2);
 
   /* 5. movement + shooting run without errors */
   key('ArrowLeft'); key('KeyZ');
