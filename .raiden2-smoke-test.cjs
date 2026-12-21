@@ -41,7 +41,10 @@ const code = m[1] + `
   get score() { return score; },
   get hi() { return hi; },
   get lives() { return lives; },
-  get bombs() { return bombs; },
+  get bombs() { return bstock.length; },
+  get wm() { return wm; },
+  get bstock() { return bstock; },
+  get ebullets() { return ebullets; },
   get paused() { return paused; },
   get keys() { return keys; },
   get overT() { return overT; },
@@ -54,7 +57,7 @@ const code = m[1] + `
   get items() { return items; },
   get player() { return player; },
   get state() { return state; },
-  startGame, fireBomb, playerHit, pickup, firePrimary,
+  startGame, fireBomb, playerHit, pickup, firePrimary, fireMissile,
 };`;
 (0, eval)(code);
 const T = globalThis.__T;
@@ -122,6 +125,35 @@ try {
   touch('touchstart',208,16,2);
   assert(T.paused===false,'pause button resumes');
   touch('touchend',208,16,2);
+
+  /* 4c. Missiles fire from the main-fire key (unlimited, M upgrades power); bombs are typed stock (N clears / S homing salvo) */
+  T.bullets.length = 0;
+  T.keys['Space'] = 1;
+  frames(2);
+  T.keys['Space'] = 0;
+  assert(T.bullets.some(b => b.kind === 'mis'), 'fire key also launches homing missiles (unlimited)');
+  T.pickup({ type: 'missile' });
+  T.pickup({ type: 'missile' });
+  T.pickup({ type: 'missile' });
+  assert(T.wm === 3, 'M items raise missile level to cap 3 (got ' + T.wm + ')');
+  T.bullets.length = 0;
+  T.fireMissile();
+  const mis = T.bullets.filter(b => b.kind === 'mis').length;
+  assert(mis === 4, 'missile level 3 fires 4 homing missiles per volley (got ' + mis + ')');
+  const bs0 = T.bstock.length;
+  T.pickup({ type: 'bomb', kind: 'S' });
+  assert(T.bstock.length === Math.min(5, bs0 + 1) && T.bstock[T.bstock.length - 1] === 'S',
+    'bomb pickup joins typed stock (len ' + bs0 + ' -> ' + T.bstock.length + ')');
+  T.ebullets.push({ x: 0, y: 0, vx: 0, vy: 0, r: 2 });
+  T.bstock.length = 0; T.bstock.push('S');
+  T.bullets.length = 0;
+  T.fireBomb();
+  assert(T.bullets.filter(b => b.kind === 'mis').length === 10, 'S bomb fires a 10-missile smart salvo');
+  assert(T.ebullets.length === 1, 'S bomb does not clear enemy bullets');
+  T.ebullets.push({ x: 0, y: 0, vx: 0, vy: 0, r: 2 });
+  T.bstock.length = 0; T.bstock.push('N');
+  T.fireBomb();
+  assert(T.ebullets.length === 0, 'N bomb clears enemy bullets');
 
   /* 5. movement + shooting run without errors */
   key('ArrowLeft'); key('KeyZ');
