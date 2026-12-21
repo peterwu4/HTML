@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Thunderbolt ⚡ 雷電射擊</title>
+<title>雷電射擊合集 · Raiden Shooter Collection</title>
 <style>
   :root { color-scheme: dark; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -31,6 +31,21 @@
     transition: transform .12s ease, box-shadow .12s ease;
   }
   a.play:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 0 36px rgba(255, 180, 60, .7), inset 0 1px 0 rgba(255,255,255,.5); }
+  .games { display: flex; flex-wrap: wrap; gap: 2.5rem 3.5rem; justify-content: center; align-items: flex-start; }
+  h1.raid {
+    background: linear-gradient(180deg, #9fd8ff, #4fa8ff 55%, #2f6bff);
+    -webkit-background-clip: text; background-clip: text;
+    filter: drop-shadow(0 0 18px rgba(80, 160, 255, .4));
+  }
+  a.play.blue {
+    color: #04101f; background: linear-gradient(180deg, #7ec8ff, #3f8dff);
+    box-shadow: 0 0 24px rgba(70, 150, 255, .45), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  a.play.blue:hover { box-shadow: 0 0 36px rgba(90, 170, 255, .7), inset 0 1px 0 rgba(255,255,255,.5); }
+  .badge {
+    display: inline-block; margin-top: .6rem; padding: .15rem .7rem; font-size: .75rem;
+    letter-spacing: .18em; color: #9fc4ff; border: 1px solid #35507e; border-radius: 999px;
+  }
   p.hint { margin-top: 1.4rem; color: #6d7ba3; font-size: .9rem; line-height: 1.7; }
   kbd {
     background: #1c2438; border: 1px solid #35405e; border-bottom-width: 2px;
@@ -39,15 +54,28 @@
 </style>
 </head>
 <body>
-  <main class="card">
-    <h1><span class="bolt">⚡</span> THUNDERBOLT</h1>
-    <p class="sub">雷電射擊 — a single-file vertical-scrolling arcade shooter.<br>
-      One HTML file, zero dependencies: no assets, no libraries, no network.</p>
-    <a class="play" href="thunderbolt.html">▶ PLAY</a>
-    <p class="hint">
-      Move <kbd>WASD</kbd>/<kbd>←↑↓→</kbd> · Fire <kbd>Space</kbd> (hold) · Bomb <kbd>X</kbd> · Pause <kbd>P</kbd> · Mute <kbd>M</kbd><br>
-      Boss every 5th wave — good luck!
-    </p>
+  <main class="games">
+    <section class="card">
+      <h1><span class="bolt">⚡</span> THUNDERBOLT</h1>
+      <p class="sub">雷電射擊 — a single-file vertical-scrolling arcade shooter.<br>
+        One HTML file, zero dependencies: no assets, no libraries, no network.</p>
+      <a class="play" href="thunderbolt.html">▶ PLAY</a>
+      <p class="hint">
+        Move <kbd>WASD</kbd>/<kbd>←↑↓→</kbd> · Fire <kbd>Space</kbd> (hold) · Bomb <kbd>X</kbd> · Pause <kbd>P</kbd> · Mute <kbd>M</kbd><br>
+        Boss every 5th wave — good luck!
+      </p>
+    </section>
+    <section class="card">
+      <h1 class="raid"><span class="bolt">⚔</span> RAIDEN II</h1>
+      <p class="sub">雷電II 致敬復刻 — an original tribute to the 1992 Seibu arcade classic.<br>
+        One HTML file, zero dependencies: code-drawn art, WebAudio synth, no copyrighted assets.</p>
+      <span class="badge">TRIBUTE · 致敬作品</span>
+      <a class="play blue" href="raiden2.html">▶ PLAY</a>
+      <p class="hint">
+        Move <kbd>WASD</kbd>/<kbd>←↑↓→</kbd> · Fire <kbd>Space</kbd>/<kbd>Z</kbd> · Missile <kbd>X</kbd> · Bomb <kbd>B</kbd> · Pause <kbd>P</kbd><br>
+        突破各關、擊破王機 — good luck!
+      </p>
+    </section>
   </main>
 </body>
 </html>
