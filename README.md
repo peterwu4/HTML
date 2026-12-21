@@ -45,3 +45,45 @@ Standalone vertical-scrolling arcade shooter — the game is a single HTML file 
 - Initial build — waves, four enemy types, boss every 5th wave, power-ups, bombs, particles / screen shake / flash, synth SFX, hi-score. 初始版本：波次、四種敵機、每第 5 波 Boss、道具、炸彈、粒子／震屏／閃光、合成音效、最高分。
 - 2026-09-06 — Relocated to this folder with a dedicated README; audio engine refactored into a schedulable synth (music loop ready), mute key `M` and auto-pause on tab switch added. 遷移至本資料夾並附專屬說明；音訊引擎重構為可排程合成器（音樂迴路就緒），新增靜音鍵 M 與切換分頁自動暫停。
 - 2026-09-06 (optimization pass) — Fixed the wave-progression bug that froze the game on wave 1; strafe gunners now peel off after ~8 s so every wave can always clear; chiptune music loop now plays in-game; added combo multiplier (up to x8) with floating score popups, "WAVE N" and boss-warning banners, run stats on the game-over screen (wave · kills · max combo), boss contact damage, a 420-particle cap, responsive canvas scaling, and auto-pause when the window loses focus. 修復卡在第 1 波的波次推進錯誤；橫移炮手約 8 秒後離場，確保每波都能結束；電音音樂迴路正式於遊戲中播放；新增連擊倍率（最高 x8）與加分浮字、WAVE N／Boss 警告橫幅、結算畫面統計（波次・擊墜數・最大連擊）、Boss 碰撞傷害、420 粒子上限、畫布響應式縮放，以及視窗失去焦點時自動暫停。
+
+---
+
+# Raiden II Tribute ⚔ 雷電II 致敬復刻
+
+An original tribute remake of the 1992 Seibu Kaihatsu arcade shooter *Raiden II* — a single HTML file, zero dependencies: all art is drawn in code (no images), all sound is synthesized with WebAudio, and **no copyrighted assets are used**. 對 1992 年 Seibu Kaihatsu 街機《雷電II》的原創致敬重製——單一 HTML 檔案、零依賴：所有圖形皆為程式繪製（無圖片）、音效由 WebAudio 合成，**不使用任何 copyrighted 素材**。
+
+## Files | 檔案
+
+| File | What it is |
+| --- | --- |
+| `raiden2.html` | The whole game — code, art and sound in one file 遊戲本體 |
+| `.raiden2-smoke-test.cjs` | Headless smoke test (Node) — drives the game loop and simulates input Headless 煙霧測試 |
+| `雷電遊戲-*.md` | Progress / work logs 進度與工作記錄 |
+
+## Run | 執行
+
+- Open `raiden2.html` directly in any modern browser — no server needed. 直接用瀏覽器開啟即可，無需伺服器。
+- Hi-score persists per-browser via `localStorage` (key `raiden2_hi`). 最高分存於 localStorage（鍵名 `raiden2_hi`）。
+- Smoke test: `node .raiden2-smoke-test.cjs raiden2.html`.
+
+## Controls | 操作
+
+| Key | Action |
+| --- | --- |
+| Arrows / WASD | Move 移動 |
+| Space / Z (hold) | Fire — hold for auto-fire 射擊（按住連發） |
+| X / Left Shift (hold) | Missiles — limited ammo 飛彈（限量，按住連發） |
+| B / Left Ctrl | Bomb 炸彈 |
+| P / Esc | Pause 暫停 |
+| Enter / Space / Z | Start / retry (title & game-over screens) 開始／重新開始 |
+
+## Gameplay | 玩法
+
+- Stage-based progression: enemy waves build up through each stage, a boss closes every stage, and a "STAGE CLEAR" interlude leads to the next one. 關卡制：每關波次敵機推進，關尾出現 Boss，過關後進入下一關。
+- Power-ups drop from enemies: weapon **power** upgrades, extra **missiles**, extra **bombs**, and score items. 敵機掉落道具：武器升級、飛彈、炸彈與分數道具。
+- Earn an extra life every 50,000 points. 每 50,000 分增加一條命。
+- Full state flow — title (with controls help) → stage intro → play → stage clear → game over with hi-score — plus pause overlay, screen shake and particle effects. 完整狀態流程——標題（含操作說明）→ 關卡開始 → 遊戲中 → 過關 → 結算（含最高分）——另有暫停覆蓋、畫面震動與粒子特效。
+
+## Change log | 更新記錄
+
+- 2026-12-21 — Complete build: fixed-step game loop, input handling, state overlays, stage/boss progression, power-ups, particles / screen shake, synth SFX, hi-score persistence; headless smoke test added. 完整版本：固定步長主迴圈、輸入處理、狀態 overlay、關卡／Boss 推進、道具、粒子／震屏、合成音效、最高分持久化；新增 headless 煙霧測試。

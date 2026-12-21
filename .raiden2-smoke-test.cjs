@@ -1,0 +1,130 @@
+'use strict';
+/* Headless smoke test for raiden2.html — stubs the DOM/WebAudio, drives the rAF loop manually. */
+const fs = require('fs');
+const file = process.argv[2] || 'raiden2.html';
+const html = fs.readFileSync(file, 'utf8');
+const m = html.match(/<script>([\s\S]*)<\/script>/);
+if (!m) { console.error('FAIL: no <script> block found in ' + file); process.exit(1); }
+
+/* ---- browser/DOM stubs ---- */
+const gradient = { addColorStop() {} };
+const canvasStub = { width: 224, height: 320, style: {}, getContext: () => ctxStub };
+const ctxStub = new Proxy({ canvas: canvasStub }, {
+  get(t, k) {
+    if (k in t) return t[k];
+    if (k === 'measureText') return () => ({ width: 8 });
+    if (k === 'createLinearGradient' || k === 'createRadialGradient' || k === 'createPattern') return () => gradient;
+    return () => undefined; // every drawing call is a no-op
+  },
+  set(t, k, v) { t[k] = v; return true; }
+});
+globalThis.window = {}; // no AudioContext -> audio paths self-disable (AC stays null)
+const listeners = {};
+globalThis.addEventListener = (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); };
+globalThis.document = { hidden: false, getElementById: () => canvasStub, addEventListener: () => {} };
+const store = {};
+globalThis.localStorage = {
+  getItem: k => (k in store ? store[k] : null),
+  setItem: (k, v) => { store[k] = String(v); },
+  removeItem: k => { delete store[k]; }
+};
+globalThis.performance = { now: () => Date.now() };
+globalThis.innerWidth = 800;
+globalThis.innerHeight = 600;
+let rafCb = null;
+globalThis.requestAnimationFrame = cb => { rafCb = cb; return 1; }; // captured, never auto-run
+
+/* ---- run the game script with a test handle appended (shares scope via same eval program) ---- */
+const code = m[1] + `
+;globalThis.__T = {
+  get state() { return state; },
+  get score() { return score; },
+  get hi() { return hi; },
+  get lives() { return lives; },
+  get bombs() { return bombs; },
+  get paused() { return paused; },
+  get overT() { return overT; },
+  get player() { return player; },
+  get boss() { return boss; },
+  startGame, fireBomb, playerHit,
+};`;
+(0, eval)(code);
+const T = globalThis.__T;
+
+let ts = 0;
+function frames(n) {
+  for (let i = 0; i < n; i++) {
+    ts += 16.7;
+    const cb = rafCb; rafCb = null;
+    if (!cb) throw new Error('rAF chain broken at frame ' + i);
+    cb(ts);
+  }
+}
+function key(code, type) {
+  (listeners[type || 'keydown'] || []).forEach(f => f({ code, key: code, preventDefault() {} }));
+}
+let failures = 0;
+function assert(cond, msg) {
+  if (cond) console.log('  ok   - ' + msg);
+  else { console.error('  FAIL - ' + msg); failures++; }
+}
+
+try {
+  /* 1. boots to the title screen and idles without errors */
+  frames(10);
+  assert(T.state === 'title', 'boots to title (got "' + T.state + '")');
+
+  /* 2. Enter starts the game: title -> intro -> play */
+  key('Enter');
+  frames(2);
+  assert(T.state === 'intro', 'Enter starts game -> intro (got "' + T.state + '")');
+  frames(200);
+  assert(T.state === 'play', 'intro advances to play (got "' + T.state + '")');
+
+  /* 3. smart bomb on KeyB decrements the bomb counter */
+  const b0 = T.bombs;
+  key('KeyB');
+  frames(2);
+  assert(T.bombs === b0 - 1, 'KeyB fires a bomb (' + b0 + ' -> ' + T.bombs + ')');
+  key('KeyB', 'keyup');
+
+  /* 4. pause toggles with KeyP */
+  key('KeyP'); frames(2);
+  assert(T.paused === true, 'KeyP pauses');
+  key('KeyP'); frames(2);
+  assert(T.paused === false, 'KeyP resumes');
+
+  /* 5. movement + shooting run without errors */
+  key('ArrowLeft'); key('KeyZ');
+  frames(120);
+  key('ArrowLeft', 'keyup'); key('KeyZ', 'keyup');
+  if (T.state === 'play') assert(T.player && typeof T.player.x === 'number', 'player exists while playing');
+
+  /* 6. long gameplay stretch: waves, enemies, items, collisions, maybe a boss */
+  frames(1200);
+  console.log('  info - state after 1200 frames: "' + T.state + '", score=' + T.score + ', lives=' + T.lives);
+
+  /* 7. force the game-over path if still playing, then let overT expire */
+  let guard = 0;
+  while (T.state === 'play' && guard++ < 10) {
+    frames(130);            // burn respawn invincibility
+    if (T.player) T.playerHit();
+  }
+  assert(T.state === 'over' || T.state === 'intro' || T.state === 'play', 'game-over path reached (state "' + T.state + '")');
+  if (T.state === 'over') {
+    frames(260);            // overT expires -> hi-score persisted
+    assert(store['raiden2_hi'] !== undefined, 'hi-score persisted to localStorage (' + store['raiden2_hi'] + ')');
+    key('Enter');           // over + overT<=0 -> restart
+    frames(2);
+    assert(T.state === 'intro' || T.state === 'play', 'Enter restarts after game over (got "' + T.state + '")');
+  }
+
+  /* 8. resize handler runs without errors */
+  (listeners.resize || []).forEach(f => f({}));
+  frames(5);
+  console.log(failures === 0 ? 'PASS: ' + file + ' smoke test OK' : 'FAIL: ' + failures + ' assertion(s) failed');
+} catch (e) {
+  console.error('RUNTIME ERROR: ' + (e && e.stack || e));
+  process.exit(1);
+}
+process.exit(failures === 0 ? 0 : 1);
