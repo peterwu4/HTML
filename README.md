@@ -75,6 +75,7 @@ An original tribute remake of the 1992 Seibu Kaihatsu arcade shooter *Raiden II*
 | X / Left Shift (hold) | Missiles — limited ammo 飛彈（限量，按住連發） |
 | B / Left Ctrl | Bomb 炸彈 |
 | P / Esc | Pause 暫停 |
+| M | Mute / unmute — persisted via localStorage 靜音切換（存於 localStorage） |
 | Enter / Space / Z | Start / retry (title & game-over screens) 開始／重新開始 |
 
 ## Gameplay | 玩法
@@ -83,7 +84,9 @@ An original tribute remake of the 1992 Seibu Kaihatsu arcade shooter *Raiden II*
 - Power-ups drop from enemies: weapon **power** upgrades, extra **missiles**, extra **bombs**, and score items. 敵機掉落道具：武器升級、飛彈、炸彈與分數道具。
 - Earn an extra life every 50,000 points. 每 50,000 分增加一條命。
 - Full state flow — title (with controls help) → stage intro → play → stage clear → game over with hi-score — plus pause overlay, screen shake and particle effects. 完整狀態流程——標題（含操作說明）→ 關卡開始 → 遊戲中 → 過關 → 結算（含最高分）——另有暫停覆蓋、畫面震動與粒子特效。
+- A flashing red WARNING banner precedes every boss, and each stage's boss is color-coded; the game-over screen shows score, stage and kill count. 每王出沒前有閃爍紅色 WARNING 警告橫幅；每關 Boss 以顏色區分；結算畫面顯示分數、關卡與擊墜數。
 
 ## Change log | 更新記錄
 
 - 2026-12-21 — Complete build: fixed-step game loop, input handling, state overlays, stage/boss progression, power-ups, particles / screen shake, synth SFX, hi-score persistence; headless smoke test added. 完整版本：固定步長主迴圈、輸入處理、狀態 overlay、關卡／Boss 推進、道具、粒子／震屏、合成音效、最高分持久化；新增 headless 煙霧測試。
+- 2026-12-21 (optimization pass) — Added a BGM sequencer, `M` mute key (persisted via `localStorage`), and auto-pause on window blur / tab switch; entity caps keep heavy bullet-hell frames smooth; bosses are color-coded per stage; a delayed flashing WARNING banner now precedes each boss (with a stage-clear guard); the game-over screen shows score, stage and kills. 新增 BGM 音序器、`M` 靜音鍵（localStorage 保存）與視窗失焦／切換分頁自動暫停；實體上限確保高密度彈幕流暢；Boss 依關次變色；延遲式閃爍 WARNING 警告橫幅（含過關判定保護）；結算畫面顯示分數、關卡與擊墜數。
