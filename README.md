@@ -71,9 +71,8 @@ An original tribute remake of the 1992 Seibu Kaihatsu arcade shooter *Raiden II*
 | Key | Action |
 | --- | --- |
 | Arrows / WASD | Move 移動 |
-| Space / Z (hold) | Fire — hold for auto-fire 射擊（按住連發） |
-| X / Left Shift (hold) | Missiles — limited ammo 飛彈（限量，按住連發） |
-| B / Left Ctrl | Bomb 炸彈 |
+| Space / Z (hold) | Fire **plus missiles** — hold for auto-fire; missiles are unlimited homing volleys that level up with M pickups (max 3) 射擊＋飛彈——按住連發；飛彈無限、自動追蹤，M 道具升級（上限 3） |
+| B / Left Ctrl | Bomb — typed stock: **N** nuke clears bullets & hits everything, **S** smart salvo (homing volley, no bullet clear) 炸彈——庫存分兩種：N 清場全彈傷害／S 追蹤彈幕（不清彈） |
 | P / Esc | Pause 暫停 |
 | M | Mute / unmute — persisted via localStorage 靜音切換（存於 localStorage） |
 | Enter / Space / Z | Start / retry (title & game-over screens) 開始／重新開始 |
@@ -82,7 +81,7 @@ An original tribute remake of the 1992 Seibu Kaihatsu arcade shooter *Raiden II*
 ## Gameplay | 玩法
 
 - Stage-based progression: enemy waves build up through each stage, a boss closes every stage, and a "STAGE CLEAR" interlude leads to the next one. 關卡制：每關波次敵機推進，關尾出現 Boss，過關後進入下一關。
-- Power-ups drop from enemies: weapon **power** upgrades, extra **missiles**, extra **bombs**, and score items. 敵機掉落道具：武器升級、飛彈、炸彈與分數道具。
+- Power-ups drop from enemies: weapon **power** upgrades and weapon chips, **missile level** upgrades (M, max 3), **typed bombs** (N / S stock, max 5), and score items. 敵機掉落道具：武器升級與顏色芯片、飛彈等級（M，上限 3）、帶種類炸彈庫存（N／S，上限 5）與分數道具。
 - Earn an extra life every 50,000 points. 每 50,000 分增加一條命。
 - Full state flow — title (with controls help) → stage intro → play → stage clear → game over with hi-score — plus pause overlay, screen shake and particle effects. 完整狀態流程——標題（含操作說明）→ 關卡開始 → 遊戲中 → 過關 → 結算（含最高分）——另有暫停覆蓋、畫面震動與粒子特效。
 - A flashing red WARNING banner precedes every boss, and each stage's boss is color-coded; the game-over screen shows score, stage and kill count. 每王出沒前有閃爍紅色 WARNING 警告橫幅；每關 Boss 以顏色區分；結算畫面顯示分數、關卡與擊墜數。
@@ -94,3 +93,5 @@ An original tribute remake of the 1992 Seibu Kaihatsu arcade shooter *Raiden II*
 - 2026-12-21 (touch controls) — Touch support: drag-to-move with hold-to-auto-fire, on-screen bomb & pause/resume buttons, tap-to-start on title/game-over screens; smoke test extended with 7 touch assertions (drag delta, fire hold/release, bomb button with cooldown gate, pause/resume). 觸控支援：拖曳移動＋按住自動開火、畫面炸彈／暫停按鈕、點觸標題／結算開始；煙霧測試新增 7 項觸控斷言。
 - 2026-12-21 (difficulty pass) — Early-stage difficulty rebalance after researching the 1992 arcade original: stage 1 first wave delayed ~0.75s with a lighter opening (2 fighters + 3 bees, no divers), gun turrets deferred to later waves, no tanks, one fewer wave; per-stage enemy fire easing (stage 1 cooldown ×1.55 / bullet speed ×0.82, stage 2 ×1.2 / ×0.9, full speed from stage 3). 前期難度修正（對照 1992 街機原作）：第 1 關首波延後約 0.75 秒且開場更輕（2 架戰鬥機＋3 隻蜜蜂、無俯衝機）、機炮陣推遲到第 3 個波次循環、無坦克、循環少一輪；各 Stage 敵機射擊緩坡（stage 1 冷卻×1.55／彈速×0.82、stage 2 ×1.2／×0.9、stage 3 起原速）。
 - 2026-12-21 (weapon system) — Player weapon system modelled on the 1992 arcade original: three primary weapons — Vulcan (default spread), Laser (fast focused bolts) and the signature Plasma Lock-on Laser (homing purple bolts, the Raiden II trademark) — each with its own power level; enemy drops now include colour-coded weapon chips (same colour upgrades that weapon, a different colour swaps to it and restores its stored level) plus P items that boost the current weapon; getting hit resets the current weapon's level; the HUD shows the active weapon and its pips; smoke test extended with 12 weapon assertions (30 total, all pass). 武器系統（對照 1992 街機原作）：三種主武——火神砲（預設散射）、電漿激光（高速集中彈）、質子電漿鎖定雷射（紫色鎖定彈，II 代招牌）——各武器獨立記錄等級；敵機掉落顏色芯片道具（同色升級該武器、異色切換並還原其儲存等級），P 道具提升當前武器；中彈重置當前武器等級；HUD 顯示目前武器與等級色塊；煙霧測試新增 12 項武器斷言（共 30 項全過）。
+- 2026-12-21 (bullet-hell density pass) — Enemy bullets now expire after 150 frames with a 120-on-screen cap (previously 320, removed only off-screen); stage 1-3 fire cooldown and bullet speed get a gentle ramp (starting 2.2 / 0.72). 彈幕密度修正：敵彈 150 幀壽命＋畫面 120 顆上限（原 320 且只飞出屏才消失）；stage1-3 射擊冷卻與彈速緩坡（2.2／0.72 起）。
+- 2026-12-21 (missiles & bombs rework) — Missiles reworked to the arcade style: fired by the same key as the main gun, unlimited homing volleys, M pickups level them up (levels 1-3: more missiles, more damage); bombs become a typed stock (initial N/N/S, max 5) — N nukes (clears bullets, damages everything), S fires a homing salvo without clearing; bomb drops carry their type; the HUD shows the missile level plus coloured bomb-stock chips; smoke test re-run with 4 new assertions (36 run, all pass). 飛彈改正版样式：與主武同鍵發射、無限追蹤彈幕、M 拾寶升級（1-3 級：彈數與傷害遞增）；炸彈改庫存制分兩種（初始 N/N/S、上限 5）——N 清場全彈傷害／S 追蹤彈幕不清彈；炸彈掉落帶種類；HUD 顯示飛彈等級＋炸彈色票；煙霧測試新增 4 項斷言（36 項全過）。
