@@ -161,8 +161,8 @@ function enemySpread(e,n,spread,sp){const base=Math.atan2((player?player.y:e.y+1
   for(let i=0;i<n;i++){const a=base+(i-(n-1)/2)*spread;
     ebullets.push({x:e.x,y:e.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp});}}
 function damageEnemy(e,d){e.hp-=d;if(e.hp<=0&&!e.dead)killEnemy(e);}
-function updEnemies(){/* 開場緩坡：stage1 敵機射擊冷卻×1.55、彈速×0.82；stage2 ×1.2/0.9；stage3+ 原版 */
-  const m=stage===1?1.55:stage===2?1.2:1,sm=stage===1?0.82:stage===2?0.9:1;
+function updEnemies(){/* 開場緩坡：stage1 敵機射擊冷卻×1.55、彈速×0.82；stage2 ×1.2/0.9；stage3 ×1.35/0.9（闪避性調整） */
+  const m=stage===1?1.55:stage===2?1.2:1.35,sm=stage===1?0.82:stage===2?0.9:0.9;
   for(const e of enemies){e.t++;
   switch(e.type){
     case 'fighter':e.y+=1.4;if(e.t>e.cd){e.cd=Math.round(ri(80,130)*m);enemyAim(e,2.2*sm);}break;
@@ -184,8 +184,8 @@ function updBoss(){const b=boss;if(!b)return;b.t++;
   if(--b.cd<=0){
     if(b.phase===1){enemySpread(b,5,0.3,2.2);b.cd=46;}
     else if(b.phase===2){for(let i=0;i<10;i++){const a=i/10*Math.PI*2+b.t*0.05;
-        ebullets.push({x:b.x,y:b.y,vx:Math.cos(a)*1.9,vy:Math.sin(a)*1.9});}b.cd=52;}
-    else{enemySpread(b,3,0.22,2.8);enemyAim(b,3.0);b.cd=34;}}}
+        ebullets.push({x:b.x,y:b.y,vx:Math.cos(a)*1.6,vy:Math.sin(a)*1.6});}b.cd=52;}
+    else{enemySpread(b,3,0.22,2.2);enemyAim(b,2.4);b.cd=46;}}}
 function killBoss(){const b=boss;if(!b)return;boss=null;
   noise(0.6,0.4);tone(90,0.5,'sawtooth',0.3,30);shake=22;
   for(let i=0;i<5;i++){const L=ri(20,40);parts.push({x:b.x+rnd(-24,24),y:b.y+rnd(-14,14),
@@ -331,8 +331,8 @@ function drawBullets(){for(const b of bullets){
     else{cx.fillStyle=b.homing?'#ffd23d':'#7df9ff';
       cx.fillRect(b.x-1,b.y-4,2,7);}}
   for(const b of ebullets){cx.fillStyle='rgba(255,110,50,0.30)';
-    cx.beginPath();cx.arc(b.x,b.y,4.5,0,7);cx.fill();
-    cx.fillStyle='#ff8a5a';cx.beginPath();cx.arc(b.x,b.y,2.8,0,7);cx.fill();
+    cx.beginPath();cx.arc(b.x,b.y,3.2,0,7);cx.fill();
+    cx.fillStyle='#ff8a5a';cx.beginPath();cx.arc(b.x,b.y,2.4,0,7);cx.fill();
     cx.fillStyle='#ffe2ae';cx.beginPath();cx.arc(b.x,b.y,1.1,0,7);cx.fill();}}
 function drawItems(){for(const it of items){
   cx.fillStyle=it.type==='power'?'#37c8ff':it.type==='bomb'?'#ffd23d':it.type==='missile'?'#7dff6a':it.type==='chipL'?'#5ab8ff':it.type==='chipP'?'#c86aff':'#ff9a3d';
