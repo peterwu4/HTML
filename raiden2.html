@@ -144,7 +144,7 @@ function updBullets(){
     else{b.y+=b.vy;b.x+=b.vx||0;}
     if(b.y<-12||b.y>H+12||b.x<-12||b.x>W+12)b.hit=1;}
   bullets=bullets.filter(b=>!b.hit);
-  for(const b of ebullets){b.x+=b.vx||0;b.y+=b.vy;if(b.y>H+12||b.y<-12||b.x<-12||b.x>W+12)b.hit=1;}
+  for(const b of ebullets){b.x+=b.vx||0;b.y+=b.vy;if(--b.life<=0||b.y>H+12||b.y<-12||b.x<-12||b.x>W+12)b.hit=1;}
   ebullets=ebullets.filter(b=>!b.hit);}
 /* ===== 敵機 ===== */
 const ETYPES={
@@ -156,13 +156,13 @@ function spawnEnemy(type,x,y,opt){const d=ETYPES[type];
   enemies.push(e);return e;}
 function enemyAim(e,sp){const p=player;if(!p)return;
   const a=Math.atan2(p.y-e.y,p.x-e.x);
-  ebullets.push({x:e.x,y:e.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp});}
+  ebullets.push({x:e.x,y:e.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:150});}
 function enemySpread(e,n,spread,sp){const base=Math.atan2((player?player.y:e.y+100)-e.y,(player?player.x:e.x)-e.x);
   for(let i=0;i<n;i++){const a=base+(i-(n-1)/2)*spread;
-    ebullets.push({x:e.x,y:e.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp});}}
+    ebullets.push({x:e.x,y:e.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:150});}}
 function damageEnemy(e,d){e.hp-=d;if(e.hp<=0&&!e.dead)killEnemy(e);}
-function updEnemies(){/* 開場緩坡：stage1 敵機射擊冷卻×1.55、彈速×0.82；stage2 ×1.2/0.9；stage3 ×1.35/0.9（闪避性調整） */
-  const m=stage===1?1.55:stage===2?1.2:1.35,sm=stage===1?0.82:stage===2?0.9:0.9;
+function updEnemies(){/* 開場緩坡：stage1 敵機射擊冷卻×2.2、彈速×0.72；stage2 ×1.7/0.82；stage3 ×1.9/0.85（闪避性調整）；敵彈上限 150 幀寿命、畫面同時上限 120 顆 */
+  const m=stage===1?2.2:stage===2?1.7:1.9,sm=stage===1?0.72:stage===2?0.82:0.85;
   for(const e of enemies){e.t++;
   switch(e.type){
     case 'fighter':e.y+=1.4;if(e.t>e.cd){e.cd=Math.round(ri(80,130)*m);enemyAim(e,2.2*sm);}break;
@@ -184,7 +184,7 @@ function updBoss(){const b=boss;if(!b)return;b.t++;
   if(--b.cd<=0){
     if(b.phase===1){enemySpread(b,5,0.3,2.2);b.cd=46;}
     else if(b.phase===2){for(let i=0;i<10;i++){const a=i/10*Math.PI*2+b.t*0.05;
-        ebullets.push({x:b.x,y:b.y,vx:Math.cos(a)*1.6,vy:Math.sin(a)*1.6});}b.cd=52;}
+        ebullets.push({x:b.x,y:b.y,vx:Math.cos(a)*1.6,vy:Math.sin(a)*1.6,life:150});}b.cd=52;}
     else{enemySpread(b,3,0.22,2.2);enemyAim(b,2.4);b.cd=46;}}}
 function killBoss(){const b=boss;if(!b)return;boss=null;
   noise(0.6,0.4);tone(90,0.5,'sawtooth',0.3,30);shake=22;
@@ -365,7 +365,7 @@ function update(){frame++;updBG();
   if(state==='play'&&!paused){
     updPlayer();updBullets();updEnemies();if(boss)updBoss();updItems();updWaves();collide();
     if(score>hi)hi=score;
-    if(ebullets.length>320)ebullets.splice(0,ebullets.length-320);
+  if(ebullets.length>120)ebullets.splice(0,ebullets.length-120);
     if(bullets.length>140)bullets.splice(0,bullets.length-140);
     if(enemies.length>60)enemies.splice(0,enemies.length-60);
     if(warningT>0){warningT--;
