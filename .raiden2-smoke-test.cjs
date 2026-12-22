@@ -8,7 +8,7 @@ if (!m) { console.error('FAIL: no <script> block found in ' + file); process.exi
 
 /* ---- browser/DOM stubs ---- */
 const gradient = { addColorStop() {} };
-const canvasStub = { width: 224, height: 320, style: {}, getContext: () => ctxStub, getBoundingClientRect: () => ({ left: 0, top: 0, width: 224, height: 320 }) };
+const canvasStub = { width: 224, height: 320, style: {}, getContext: () => ctxStub, getBoundingClientRect: () => ({ left: 0, top: 0, width: 224, height: 320 }), addEventListener: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); } };
 const ctxStub = new Proxy({ canvas: canvasStub }, {
   get(t, k) {
     if (k in t) return t[k];
@@ -106,7 +106,7 @@ try {
   assert(T.paused === false, 'KeyP resumes');
 
   /* 4b. 觸控：拖曳移動＋按住自動開火、炸彈按鈕、暫停按鈕 */
-  const touch=(type,x,y,id)=>(listeners[type]||[]).forEach(f=>f({changedTouches:[{identifier:id||0,clientX:x,clientY:y}],preventDefault(){}}));
+  const touch=(type,x,y,id)=>(listeners[type]||[]).forEach(f=>f({changedTouches:[{identifier:id||0,clientX:x,clientY:y}],touches:[],preventDefault(){}}));
   touch('touchstart',112,240);
   assert(T.keys.Space===1,'touch hold synthesizes fire key');
   const px0=T.player.x,py0=T.player.y;

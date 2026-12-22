@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>雷電II 致敬復刻 · Raiden II Tribute</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#0a0a10;overflow:hidden;touch-action:none}
+  body{display:flex;align-items:center;justify-content:center}
+  canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000;box-shadow:0 0 40px #000}
+</style>
+</head>
+<body>
+<canvas id="cv" width="224" height="320"></canvas>
+<script>
+'use strict';
+/* ============================================================
+   雷電II 致敬復刻 — 單一檔案、零依賴、原創程式繪製圖形。
+   致敬 1992 Seibu Kaihatsu 街機版 Raiden II：
+   8 大任務＋Loop、4 級難度、8 種 Boss、飛彈艙、炸彈上限 5、
+   街機式接關（checkpoint continue）、任務 8 破關結算＋續玩。
+   ============================================================ */
+const W=224,H=320;
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=(W*s|0)+'px';cv.style.height=(H*s|0)+'px';}
+fit();addEventListener('resize',fit);
+/* ===== 觸控操作（手機）：拖曳＝移動＋按住自動開火、畫面按鈕（炸彈／暫停）、點觸開始 ===== */
+let tDrag=null,tBomb=false,tFire=false;
+const tBombBtn={x:W-26,y:H-26,r:17},tPauseBtn={x:W-16,y:16,r:12};
+function tXY(t){const r=cv.getBoundingClientRect();return{x:(t.clientX-r.left)*W/r.width,y:(t.clientY-r.top)*H/r.height};}
+function tHit(p,x,y,r){const dx=p.x-x,dy=p.y-y;return dx*dx+dy*dy<=r*r;}
+function tMove(t){const p=tXY(t);
+  if(tDrag){const dx=p.x-tDrag.sx,dy=p.y-tDrag.sy;
+    player&&(player.x=clamp(player.x+dx*tDrag.k,8,W-8),player.y=clamp(player.y+dy*tDrag.k,20,H-10));
+    tDrag.sx=p.x;tDrag.sy=p.y;tDrag.k=W/r.width;}}
+cv.addEventListener('touchstart',e=>{e.preventDefault();ac();
+  for(const t of e.changedTouches){const p=tXY(t);
+    if(tHit(p,tBombBtn.x,tBombBtn.y,tBombBtn.r+4)){tBomb=true;fireBomb();continue;}
+    if(tHit(p,tPauseBtn.x,tPauseBtn.y,tPauseBtn.r+4)){if(state==='play'||state==='intro')paused=!paused;continue;}
+    if(state==='title'){selDiff=(selDiff+1)%4;continue;}
+    if(state==='over'||state==='end'||state==='cont'){onKey('Enter');continue;}
+    if(!tDrag)tDrag={id:t.identifier,sx:p.x,sy:p.y,k:W/cv.getBoundingClientRect().width};
+    tFire=true;}},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();
+  for(const t of e.changedTouches){if(tDrag&&t.identifier===tDrag.id)tMove(t);}},{passive:false});
+cv.addEventListener('touchend',e=>{e.preventDefault();
+  for(const t of e.changedTouches){if(tDrag&&t.identifier===tDrag.id)tDrag=null;}
+  tFire=false;tBomb=false;},{passive:false});
+cv.addEventListener('touchcancel',()=>{tDrag=null;tFire=false;tBomb=false;});
+/* ===== 鍵盤 ===== */
+const keys={};
+function down(c){return !!keys[c];}
+let muted=false;try{muted=localStorage.getItem('raiden2_mute')==='1';}catch(e){}
+function setMute(){muted=!muted;try{localStorage.setItem('raiden2_mute',muted?'1':'0');}catch(e){}}
+addEventListener('keydown',e=>{if(e.repeat)return;const c=e.code;keys[c]=1;
+  if(c==='Space'||c==='ArrowUp'||c==='ArrowDown')e.preventDefault();ac();onKey(c);});
+addEventListener('keyup',e=>{keys[e.code]=0;});
+addEventListener('blur',()=>{if(state==='play'||state==='intro')paused=true;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='play'||state==='intro'))paused=true;});
+function onKey(c){
+  if(c==='KeyM'){setMute();return;}
+  if(c==='KeyP'||c==='Escape'){if(state==='play'||state==='intro')paused=!paused;return;}
+  if(state==='title'){
+    if(c==='ArrowLeft'||c==='KeyA')selDiff=(selDiff+3)%4;
+    else if(c==='ArrowRight'||c==='KeyD')selDiff=(selDiff+1)%4;
+    else if(c==='ArrowUp'||c==='KeyW')selDiff=(selDiff+3)%4;
+    else if(c==='ArrowDown'||c==='KeyS')selDiff=(selDiff+1)%4;
+    else if(c==='Enter'||c==='Space'||c==='KeyZ'){ac();startGame();}
+    return;}
+  if(state==='over'||state==='end'||state==='cont'){
+    if(c==='Enter'||c==='Space'||c==='KeyZ')onStateKey();
+    return;}
+  if(state==='play'){
+    if(c==='KeyB'||c==='ControlLeft'||c==='ControlRight')fireBomb();}
+}
+/* ===== 音效（WebAudio 合成） ===== */
+let AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+  if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,d,type,vol,slide){const a=ac();if(!a||muted)return;
+  const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;
+  o.type=type||'square';o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,slide),t+d);
+  g.gain.setValueAtTime(vol||0.07,t);g.gain.exponentialRampToValueAtTime(0.0008,t+d);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+0.03);}
+function noise(d,vol){const a=ac();if(!a||muted)return;
+  const n=a.sampleRate*d|0,buf=a.createBuffer(1,n,a.sampleRate),ch=buf.getChannelData(0);
+  for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);
+  const s=a.createBufferSource(),g=a.createGain();s.buffer=buf;g.gain.value=vol||0.12;
+  s.connect(g);g.connect(a.destination);s.start();}
+const SFX={
+  start(){tone(440,0.09,'square',0.09);tone(660,0.09,'square',0.09);setTimeout(()=>tone(880,0.14,'square',0.09),90);},
+  shot(){tone(880,0.05,'square',0.028,440);},
+  laser(){tone(1500,0.07,'sawtooth',0.03,700);},
+  plasma(){tone(300,0.1,'sawtooth',0.035,900);},
+  missile(){tone(200,0.12,'sawtooth',0.03,600);},
+  bomb(){noise(0.5,0.2);tone(90,0.4,'sine',0.16,30);},
+  boom(){noise(0.25,0.14);tone(140,0.2,'square',0.07,40);},
+  bigboom(){noise(0.6,0.22);tone(80,0.5,'sine',0.18,24);},
+  extend(){tone(660,0.08,'square',0.08);setTimeout(()=>tone(880,0.08,'square',0.08),80);setTimeout(()=>tone(1320,0.16,'square',0.08),160);},
+  item(){tone(1046,0.06,'square',0.05);setTimeout(()=>tone(1318,0.09,'square',0.05),60);},
+  warn(){tone(520,0.16,'sawtooth',0.06,480);},
+};
+/* ===== BGM（三段式進行排） ===== */
+const BGM_P=[
+  [0,0,7,7,12,7,0,7, 3,3,10,10,15,10,3,10, 5,5,12,12,17,12,5,12, 7,7,14,14,19,14,7,14],
+  [0,4,7,12,7,4,0,4, -3,0,4,9,4,0,-3,0, -5,-1,2,7,2,-1,-5,-1, -3,0,4,7,4,0,-3,0],
+  [12,7,4,7,12,7,4,0, 10,4,0,4,10,4,0,-2, 8,4,0,4,8,4,0,-3, 7,4,0,4,7,11,12,14]],
+const BGM_L=[
+  [0,0,-5,-5,0,0,-5,-5, -3,-3,-8,-8,-3,-3,-8,-8, -5,-5,-10,-10,-5,-5,-10,-10, -3,-3,-8,-8,-3,-3,-8,-8,
+   0,0,-5,-5,0,0,-5,-5, -3,-3,-8,-8,-3,-3,-8,-8, -5,-5,-10,-10,-5,-5,-10,-10, -3,-3,-8,-8,-3,-3,-8,-8],
+  [0,0,-5,-5,0,0,-5,-5, -3,-3,-8,-8,-3,-3,-8,-8, -5,-5,-10,-10,-5,-5,-10,-10, -3,-3,-8,-8,-3,-3,-8,-8,
+   0,0,-5,-5,0,0,-5,-5, -3,-3,-8,-8,-3,-3,-8,-8, -5,-5,-10,-10,-5,-5,-10,-10, -3,-3,-8,-8,-3,-3,-8,-8],
+  [-5,-5,-12,-12,-5,-5,-12,-12, -3,-3,-10,-10,-3,-3,-10,-10, -8,-8,-15,-15,-8,-8,-15,-15, -5,-5,-12,-12,-3,-3,-10,-10,
+   -5,-5,-12,-12,-5,-5,-12,-12, -3,-3,-10,-10,-3,-3,-10,-10, -8,-8,-15,-15,-8,-8,-15,-15, -5,-5,-12,-12,-3,-3,-10,-10]];
+let bgmStep=0;
+function updBgm(){if(muted||!AC)return;if(bgmStep%2)return;
+  const m=stage>8?8:stage,bw=(frame>>4)%64;
+  const p=BGM_P[(m-1)%3][bw%BGM_P[0].length],l=BGM_L[(m-1)%3][bw%BGM_L[0].length];
+  if(p!==null&&p>undefined)tone(110*Math.pow(2,p/12),0.11,'square',0.022);
+  if(l!==null&&l!==undefined)tone(55*Math.pow(2,l/12),0.2,'triangle',0.03);}
+/* ===== 全域狀態 ===== */
+function rnd(a,b){return a+Math.random()*(b-a);}
+function ri(a,b){return Math.floor(rnd(a,b+1));}
+function clamp(v,a,b){return v<a?a:v>b?b:v;}
+let state='title',paused=false,frame=0,score=0,hi=0;
+try{hi=parseInt(localStorage.getItem('raiden2_hi'))||0;}catch(e){}
+let stage=1,loop=1,lives=3,bstock=['N','N','N'],power=1,wm=1,nextExtend=50000;
+let weapon='vulcan',wl={vulcan:1,laser:1,plasma:1};
+let player=null,bullets=[],ebullets=[],enemies=[],items=[],parts=[],boss=null;
+let stageT=0,introT=0,clearT=0,overT=0,shake=0,bgY=0;
+let waves=[],waveI=0,warnT=0,bossWaveI=99;
+let selDiff=1,diff=1,cpStage=1,kills=0,contT=0,endT=0,overSaved=false;
+let mname='';
+/* ===== 難度（街機 DIP 四段） ===== */
+const DIFFS=[
+  {id:'EASY',     hp:1.0, sp:0.85, den:0.8, rate:1.30},
+  {id:'NORMAL',   hp:1.0, sp:1.00, den:1.0, rate:1.00},
+  {id:'HARD',     hp:1.3, sp:1.12, den:1.2, rate:0.85},
+  {id:'VERY HARD',hp:1.6, sp:1.25, den:1.4, rate:0.70}];
+/* ===== 8 大任務（主題／配色／名稱） ===== */
+const MISSIONS=[
+  {name:'ISLE FORTRESS',  th:0},  /* 1 鄉野島嶼要塞 */
+  {name:'CITY RUINS',     th:1},  /* 2 城市 */
+  {name:'RIVER BASE',     th:2},  /* 3 河川研究基地 */
+  {name:'FOREST PATH',    th:3},  /* 4 森林小徑 */
+  {name:'SNOW FIELD',     th:4},  /* 5 雪原 */
+  {name:'DESERT CANYON',  th:5},  /* 6 沙漠峽谷 */
+  {name:'INNER FORTRESS', th:6},  /* 7 要塞內部 */
+  {name:'RAIDER HQ',      th:7}]; /* 8 雷電中枢 */
+/* ===== 玩家 ===== */
+function makePlayer(){return{x:W/2,y:H-56,cd:0,mcd:0,bcd:0,inv:120};}
+function resetGame(){score=0;lives=3;bstock=['N','N','N'];power=1;wm=1;nextExtend=50000;
+  weapon='vulcan';wl={vulcan:1,laser:1,plasma:1};loop=1;kills=0;overSaved=false;
+  bullets=[];ebullets=[];enemies=[];items=[];parts=[];boss=null;shake=0;}
+function startGame(){diff=selDiff;resetGame();startStage(1);state='intro';introT=110;SFX.start();}
+function updPlayer(){const p=player;if(!p)return;
+  let dx=0,dy=0;
+  if(down('ArrowLeft')||down('KeyA'))dx-=1;if(down('ArrowRight')||down('KeyD'))dx+=1;
+  if(down('ArrowUp')||down('KeyW'))dy-=1;if(down('ArrowDown')||down('KeyS'))dy+=1;
+  if(dx&&dy){dx*=0.7071;dy*=0.7071;}
+  const sp=2.4;p.x=clamp(p.x+dx*sp,8,W-8);p.y=clamp(p.y+dy*sp,20,H-10);
+  if(p.cd>0)p.cd--;if(p.mcd>0)p.mcd--;if(p.inv>0)p.inv--;
+  const firing=down('Space')||down('KeyZ')||tFire;
+  if(firing){if(p.cd<=0)firePrimary();if(p.mcd<=0)fireMissile();}
+  if(boss||enemies.length)updBgm();}
+/* ===== 武器 ===== */
+function firePrimary(){const p=player;p.cd=7;
+  if(weapon==='laser'){SFX.laser();const n=power>=3?3:power>=2?2:1;
+    for(let i=0;i<n;i++){const off=(i-(n-1)/2)*7;
+      bullets.push({x:p.x+off,y:p.y-10,vx:0,vy:-9,dmg:2.2,r:2,k:'laser',len:10+power*2});}}
+  else if(weapon==='plasma'){SFX.plasma();const n=power>=3?3:power>=2?2:1;
+    for(let i=0;i<n;i++){const off=(i-(n-1)/2)*8;
+      bullets.push({x:p.x+off,y:p.y-9,vx:off*0.06,vy:-6.5,dmg:3.4,r:4,k:'plasma',t:0});}}
+  else{SFX.shot();const n=1+Math.min(3,power);
+    for(let i=0;i<n;i++){const off=(i-(n-1)/2)*6;
+      bullets.push({x:p.x+off,y:p.y-9,vx:off*0.03,vy:-8,dmg:1,r:2,k:'vulcan'});}}
+}
+function firePlasma(){}
+function fireMissile(){const p=player;if(wm<=0)return;p.mcd=26;SFX.missile();
+  const n=1+wm;
+  for(let i=0;i<n;i++){const side=i%2?1:-1,ox=(i-(n-1)/2)*7;
+    bullets.push({x:p.x+ox,y:p.y-6,vx:side*0.6,vy:-5,dmg:2.5,r:3,k:'missile',t:0,side:side});}}
+function fireBomb(){const p=player;if(!p||state!=='play'||paused)return;
+  if(!bstock.length)return;const kind=bstock.shift();SFX.bomb();shake=10;
+  if(kind==='S'){/* 追蹤彈幕炸彈：全畫面鎖定 */
+    for(const e of enemies){if(e.dead)continue;
+      for(let i=0;i<3;i++)bullets.push({x:p.x,y:p.y-8,vx:rnd(-1,1),vy:-4,dmg:3,r:3,k:'missile',t:0,side:i%2?1:-1,homing:2});}
+    if(boss&&boss.alive)for(let i=0;i<6;i++)bullets.push({x:p.x,y:p.y-8,vx:rnd(-1.5,1.5),vy:-5,dmg:3,r:3,k:'missile',t:0,side:i%2?1:-1,homing:2});
+    for(let i=0;i<24;i++)parts.push({x:rnd(10,W-10),y:rnd(30,H-40),vx:0,vy:0,life:20,c:'#ffd24a',r:2});}
+  else{/* N 清場炸彈：清除敵彈＋範圍傷害 */
+    for(const b of ebullets)b.hit=1;ebullets=[];
+    for(const e of enemies){if(e.dead)continue;damageEnemy(e,14);}
+    if(boss&&boss.alive){boss.hp-=26;hitFx(boss.x,boss.y+8);if(boss.hp<=0)killBoss();}
+    for(let i=0;i<40;i++)parts.push({x:p.x+rnd(-60,60),y:p.y+rnd(-90,30),vx:rnd(-1,1),vy:rnd(-2,0.5),life:ri(14,30),c:i%3?'#ffe9a0':'#ff8a3c',r:ri(1,3)});}
+}
+/* ===== 子彈更新 ===== */
+function nearestEnemy(x,y){let best=null,bd=1e9;
+  for(const e of enemies){if(e.dead)continue;const d=(e.x-x)*(e.x-x)+(e.y-y)*(e.y-y);if(d<bd){bd=d;best=e;}}
+  if(boss&&boss.alive){const d=(boss.x-x)*(boss.x-x)+(boss.y-y)*(boss.y-y);if(d<bd)best=boss;}
+  return best;}
+function updBullets(){
+  for(const b of bullets){
+    if(b.k==='missile'){b.t++;const tg=nearestEnemy(b.x,b.y);
+      if(tg){const dx=tg.x-b.x,dy=tg.y-b.y,d=Math.hypot(dx,dy)||1;
+        const sp=Math.min(7,4+b.t*0.12);
+        b.vx+=(dx/d*sp-b.vx)*0.14;b.vy+=(dy/d*sp-b.vy)*0.14;}
+      else b.vy-=0.15;
+      if(b.t%3===0)parts.push({x:b.x,y:b.y+4,vx:0,vy:1,life:10,c:'#ffb04a',r:1});}
+    else if(b.k==='plasma'){b.t++;b.vy=-6.5-Math.sin(b.t*0.2)*1.2;}
+    b.x+=b.vx;b.y+=b.vy;
+    if(b.y<-16||b.y>H+16||b.x<-16||b.x>W+16)b.hit=1;}
+  bullets=bullets.filter(b=>!b.hit);
+  for(const b of ebullets){b.x+=b.vx;b.y+=b.vy;if(b.t!==undefined)b.t++;
+    if(b.y<-16||b.y>H+16||b.x<-16||b.x>W+16)b.hit=1;}
+  ebullets=ebullets.filter(b=>!b.hit);
+  if(ebullets.length>140)ebullets.splice(0,ebullets.length-140);}
+/* ===== 敵機 ===== */
+const ETYPES={
+  fighter:{r:8, sc:100,hp:2},
+  diver:  {r:7, sc:150,hp:2},
+  bee:    {r:6, sc:80, hp:1},
+  gun:    {r:12,sc:300,hp:6},
+  tank:   {r:13,sc:500,hp:12},
+  raider: {r:9, sc:200,hp:3},
+  sentry: {r:12,sc:400,hp:9},
+  pod:    {r:10,sc:250,hp:5},
+  miclus: {r:6, sc:120,hp:1}};
+function spawnEnemy(type,x,y){const d=ETYPES[type],D=DIFFS[diff],lm=1+0.12*(loop-1);
+  const e={type:type,x:x,y:y,r:d.r,sc:d.sc,hp:Math.max(1,Math.round(d.hp*D.hp*lm)),
+    t:0,cd:ri(30,70),vx:0,dead:false,flash:0};
+  if(type==='raider'){e.vx=x<0?2.0:-2.0;}
+  enemies.push(e);return e;}
+function enemyAim(e,sp){const p=player;if(!p)return;
+  const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
+  ebullets.push({x:e.x,y:e.y+4,vx:dx/d*sp,vy:dy/d*sp,r:3});}
+function enemySpread(e,n,arc,sp){const p=player;let base=Math.PI/2;
+  if(p)base=Math.atan2(p.y-e.y,p.x-e.x);
+  for(let i=0;i<n;i++){const a=base+(n>1?(i/(n-1)-0.5)*arc*2:0);
+    ebullets.push({x:e.x,y:e.y+4,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:3});}}
+function damageEnemy(e,d){e.hp-=d;e.flash=3;if(e.hp<=0)killEnemy(e);}
+function updEnemies(){const D=DIFFS[diff],sm=D.sp,m=D.rate;
+  for(const e of enemies){e.t++;if(e.flash>0)e.flash--;
+    switch(e.type){
+      case 'fighter':
+        e.y+=1.4*sm;if(e.t>e.cd){e.cd=Math.round(ri(80,130)*m);enemyAim(e,2.2*sm);}break;
+      case 'diver':
+        e.y+=2.0*sm;e.x+=Math.sin(e.t*0.06+e.ph||0)*1.3*(e.sw||1);
+        if(e.y>40&&e.y<H-60){const p=player;if(p)e.x+=clamp(p.x-e.x,-1.4,1.4)*0.035;}break;
+      case 'bee':
+        e.y+=1.6*sm;e.x+=Math.cos(e.t*0.09+(e.ph||0))*1.6*(e.sw||1);break;
+      case 'gun':
+        if(e.y<64)e.y+=1.2*sm;else e.y+=Math.sin(e.t*0.05)*0.2;
+        if(e.t>e.cd){e.cd=Math.round(ri(70,110)*m);enemySpread(e,3,0.32,2.0*sm);}break;
+      case 'tank':
+        e.y+=0.8*sm;
+        if(e.t>e.cd){e.cd=Math.round(ri(80,120)*m);enemySpread(e,2,0.22,2.0*sm);}break;
+      case 'raider':
+        e.x+=e.vx*sm;e.y+=Math.sin(e.t*0.07)*0.4;
+        if(e.t%55===20)ebullets.push({x:e.x,y:e.y+6,vx:0,vy:2.6*sm,r:3});
+        if(e.t===e.cd){e.cd=e.t+90;enemyAim(e,2.4*sm);}break;
+      case 'sentry':
+        if(e.y<H-56)e.y+=1.3*sm;
+        if(e.t>e.cd){e.cd=Math.round(ri(90,130)*m);enemySpread(e,5,0.5,1.9*sm);}break;
+      case 'pod':
+        e.y+=0.55*sm;e.x+=Math.sin(e.t*0.03+(e.ph||0))*0.5;break;
+      case 'miclus':
+        e.y+=1.8*sm;e.x+=Math.sin(e.t*0.12+(e.ph||0))*2.2*(e.sw||1);break;
+    }
+    if(e.y>H+26||e.x<-34||e.x>W+34)e.dead=1;}
+  enemies=enemies.filter(e=>!e.dead);}

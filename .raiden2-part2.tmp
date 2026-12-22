@@ -1,0 +1,431 @@
+/* ===== 背景（8 大任務主題，直向卷軸＋hash 地物）===== */
+function hash2(x,y){let h=(x*374761393+y*668265263)|0;h=((h^(h>>>13))*1274126177)|0;return((h^(h>>>16))>>>0)/4294967295;}
+const THEMES=[
+ {n:'COUNTRYSIDE',a:'#2e5d31',b:'#386f3a',c:'#8a6b42',d:'#1e4523'},
+ {n:'CITY',a:'#4a4e57',b:'#565b66',c:'#7d838f',d:'#33363d'},
+ {n:'OCEAN',a:'#1d4e6e',b:'#25608a',c:'#3f86ad',d:'#143a54'},
+ {n:'JUNGLE',a:'#274d2a',b:'#2f5c32',c:'#5c7a3a',d:'#1a3820'},
+ {n:'ENEMY BASE',a:'#4c4f55',b:'#5a5e66',c:'#82868f',d:'#37393f'},
+ {n:'CANYON',a:'#5c4460',b:'#6d5172',c:'#93709b',d:'#42304a'},
+ {n:'ICE FIELD',a:'#5f7d8c',b:'#7195a5',c:'#a8c4cf',d:'#46606e'},
+ {n:'FINAL BASE',a:'#54322e',b:'#663d36',c:'#96544a',d:'#3c2422'}];
+function theme(){return THEMES[(stage-1)%8];}
+function spdBG(){return[1.1,1.25,1.35,1.2,1.45,1.3,1.25,1.5][(stage-1)%8];}
+function updBG(){bgY+=spdBG()*(state==='play'?1:0.35);}
+function drawBG(){
+ const th=theme(),ti=(stage-1)%8,cell=28;
+ const row0=Math.floor(bgY/cell),off=bgY%cell;
+ cx.fillStyle=th.a;cx.fillRect(0,0,W,H);
+ for(let r=-1;r<Math.ceil(H/cell)+2;r++){
+  const gy=r*cell-off,rid=row0-r;
+  for(let c=0;c<Math.ceil(W/cell)+1;c++){
+   const gx=c*cell,h=hash2(c,rid);
+   if(h<0.16){cx.fillStyle=th.b;cx.fillRect(gx,gy,cell,cell);}
+   if(ti===0){/* 鄉野：樹林＋小河＋田 */
+     if(h>0.55&&h<0.62){cx.fillStyle=th.d;cx.beginPath();cx.arc(gx+14,gy+14,7,0,7);cx.fill();
+       cx.fillStyle='#24501f';cx.fillRect(gx+12,gy+16,4,8);}
+     if(h>0.9){cx.fillStyle=th.c;cx.fillRect(gx+4,gy+10,20,3);}
+     if(h>0.3&&h<0.34){cx.fillStyle='#3d7a8c';cx.fillRect(gx,gy+12,cell,5);}}
+   else if(ti===1){/* 城市：街廓＋道路＋車光 */
+     if(h>0.5){cx.fillStyle=th.b;cx.fillRect(gx+2,gy+2,cell-4,cell-4);
+       cx.fillStyle=th.d;cx.fillRect(gx+5,gy+5,cell-10,cell-10);
+       if(h>0.8){cx.fillStyle='#c9b458';cx.fillRect(gx+8,gy+8,3,3);}}
+     if(h>0.44&&h<0.47){cx.fillStyle='#2c2f35';cx.fillRect(gx,gy+12,cell,4);
+       cx.fillStyle='#8f939c';cx.fillRect(gx+12,gy+13,4,2);}}
+   else if(ti===2){/* 海洋：波紋＋島嶼＋沙洲 */
+     if(h>0.5){cx.fillStyle=h>0.75?th.c:th.b;
+       cx.fillRect(gx+3,gy+6+((h*97)%3)*6,cell-6,2);}
+     if(h>0.93){cx.fillStyle='#c9b06a';cx.beginPath();cx.arc(gx+14,gy+14,8,0,7);cx.fill();
+       cx.fillStyle='#3d6e3a';cx.fillRect(gx+12,gy+8,4,6);}}
+   else if(ti===3){/* 叢林：濃綠冠＋遺跡石柱 */
+     if(h>0.5){cx.fillStyle=h>0.8?th.c:th.d;
+       cx.beginPath();cx.arc(gx+8+(h*53)%12,gy+8+(h*71)%12,6+(h*31)%4,0,7);cx.fill();}
+     if(h>0.94){cx.fillStyle='#8d8a76';cx.fillRect(gx+10,gy+6,8,16);
+       cx.fillStyle='#6f6c5c';cx.fillRect(gx+8,gy+4,12,4);}}
+   else if(ti===4){/* 敵基地：停機坪＋跑道燈＋機庫 */
+     if(h>0.45&&h<0.5){cx.fillStyle='#33363c';cx.fillRect(gx,gy,cell,cell);
+       cx.fillStyle='#c9b458';for(let i=0;i<3;i++)cx.fillRect(gx+3+i*9,gy+13,5,2);}
+     if(h>0.8){cx.fillStyle=th.b;cx.fillRect(gx+2,gy+4,cell-4,cell-8);
+       cx.fillStyle=th.d;cx.fillRect(gx+6,gy+8,cell-12,cell-14);}}
+   else if(ti===5){/* 峡谷：岩壁＋裂谷光 */
+     if(h>0.5){cx.fillStyle=h>0.78?th.c:th.b;
+       cx.fillRect(gx+2,gy+2+(h*43)%8,cell-4,cell-6-(h*43)%8);}
+     if(h>0.9){cx.fillStyle='#c98fb8';cx.fillRect(gx+12,gy+4,3,cell-8);}}
+   else if(ti===6){/* 冰原：雪丘＋冰裂＋針葉林 */
+     if(h>0.55){cx.fillStyle=h>0.8?'#dfe9ee':th.b;
+       cx.beginPath();cx.arc(gx+14,gy+16,7+(h*29)%5,0,7);cx.fill();}
+     if(h>0.3&&h<0.33){cx.fillStyle='#3f6472';cx.fillRect(gx,gy+13,cell,2);}
+     if(h>0.9){cx.fillStyle='#2c4a38';cx.beginPath();
+       cx.moveTo(gx+14,gy+4);cx.lineTo(gx+20,gy+18);cx.lineTo(gx+8,gy+18);cx.fill();}}
+   else{/* 終點基地：紅鐵板＋核心燈＋管線 */
+     if(h>0.5){cx.fillStyle=h>0.82?th.c:th.b;cx.fillRect(gx+1,gy+1,cell-2,cell-2);
+       cx.fillStyle=th.d;cx.fillRect(gx+4,gy+4,cell-8,cell-8);}
+     if(h>0.88){cx.fillStyle='#ff6a4a';cx.fillRect(gx+11,gy+11,6,6);}
+     if(h>0.3&&h<0.33){cx.fillStyle='#7c4a40';cx.fillRect(gx,gy+12,cell,4);}}
+  }}
+ /* 卷軸感：水平細紋 */
+ cx.globalAlpha=0.06;cx.fillStyle='#000';
+ for(let y=-(bgY%6);y<H;y+=6)cx.fillRect(0,y,W,1);
+ cx.globalAlpha=1;
+}
+/* ===== 文字 ===== */
+function txt(s,x,y,c,al,sz){cx.fillStyle=c||'#fff';cx.font=(sz||7)+'px monospace';
+  cx.textAlign=al||'left';cx.textBaseline='top';cx.fillText(s,x,y);cx.textAlign='left';}
+function txtC(s,y,c,sz){txt(s,W/2,y,c,'center',sz);}
+/* ===== 繪製：玩家 ===== */
+function drawPlayer(){const p=player;if(!p)return;
+  if(p.inv>0&&(frame>>2)%2)return;
+  const sc=p.big?1.28:1,bank=Math.max(-1,Math.min(1,(p.vx||0)/3));
+  cx.save();cx.translate(p.x,p.y);cx.scale(sc*(1-Math.abs(bank)*0.22),sc);cx.rotate(bank*0.12);
+  /* 機翼（飛彈艙隨 wm 級數長出掛架） */
+  cx.fillStyle='#9fb4c8';
+  cx.beginPath();cx.moveTo(0,-10);cx.lineTo(4,-2);cx.lineTo(13,4);cx.lineTo(13,7);
+  cx.lineTo(4,6);cx.lineTo(3,10);cx.lineTo(-3,10);cx.lineTo(-4,6);cx.lineTo(-13,7);
+  cx.lineTo(-13,4);cx.lineTo(-4,-2);cx.closePath();cx.fill();
+  cx.fillStyle='#7c92a8';cx.fillRect(-13,4,9,3);cx.fillRect(4,4,9,3);
+  if(wm>=2){cx.fillStyle='#5f7488';cx.fillRect(-11,6,5,4);cx.fillRect(6,6,5,4);}
+  if(wm>=3){cx.fillStyle='#c8d8e8';cx.fillRect(-12,9,4,3);cx.fillRect(8,9,4,3);}
+  /* 機身＋座艙 */
+  cx.fillStyle='#cfe0ee';cx.beginPath();
+  cx.moveTo(0,-13);cx.lineTo(2.6,-4);cx.lineTo(2.6,9);cx.lineTo(-2.6,9);cx.lineTo(-2.6,-4);
+  cx.closePath();cx.fill();
+  cx.fillStyle='#3f74a8';cx.fillRect(-1.6,-8,3.2,5);
+  cx.fillStyle='#e8f2fa';cx.fillRect(-1,-13,2,4);
+  /* 尾焰 */
+  cx.fillStyle=(frame&2)?'#ff9c4a':'#ffd28a';
+  cx.fillRect(-1.6,9,3.2,3+((frame>>1)&3));
+  cx.restore();
+  if(p.big){cx.globalAlpha=0.25;cx.fillStyle='#8fd0ff';
+    cx.beginPath();cx.arc(p.x,p.y,16,0,7);cx.fill();cx.globalAlpha=1;}
+}
+/* ===== 繪製：敵機 ===== */
+function drawEnemies(){for(const e of enemies){if(e.dead)continue;
+  cx.save();cx.translate(e.x,e.y);
+  const fl=e.flash>0;
+  if(e.ty==='fighter'){cx.fillStyle=fl?'#fff':'#b8543c';
+    cx.beginPath();cx.moveTo(0,8);cx.lineTo(6,-2);cx.lineTo(3,-7);cx.lineTo(-3,-7);
+    cx.lineTo(-6,-2);cx.closePath();cx.fill();
+    cx.fillStyle='#7c3626';cx.fillRect(-2,-6,4,5);}
+  else if(e.ty==='diver'){cx.fillStyle=fl?'#fff':'#c86a3a';
+    cx.beginPath();cx.moveTo(0,9);cx.lineTo(5,-4);cx.lineTo(0,-8);cx.lineTo(-5,-4);
+    cx.closePath();cx.fill();cx.fillStyle='#8c4426';cx.fillRect(-1,-7,2,8);}
+  else if(e.ty==='gun'){cx.fillStyle=fl?'#fff':'#6e7480';cx.fillRect(-7,-5,14,10);
+    cx.fillStyle='#4c525c';cx.fillRect(-7,-5,14,3);
+    cx.fillStyle='#3a3f47';cx.fillRect(-2,2,4,6);cx.fillStyle=fl?'#fff':'#d8b04a';
+    cx.fillRect(-1,-3,2,4);}
+  else if(e.ty==='tank'){cx.fillStyle=fl?'#fff':'#5d6e46';cx.fillRect(-9,-6,18,12);
+    cx.fillStyle='#46543a';cx.fillRect(-9,-6,18,4);cx.fillRect(-9,2,18,4);
+    cx.fillStyle='#3a4630';cx.fillRect(-3,-9,6,5);cx.fillStyle=fl?'#fff':'#8ca06a';
+    cx.fillRect(-1,-8,2,4);}
+  else if(e.ty==='bee'){cx.fillStyle=fl?'#fff':'#a8763c';
+    cx.beginPath();cx.arc(0,0,5,0,7);cx.fill();
+    cx.fillStyle='#d8b04a';cx.fillRect(-8,-2,5,3);cx.fillRect(3,-2,5,3);
+    cx.fillStyle='#5c3c1c';cx.fillRect(-1.5,-1.5,3,3);}
+  else if(e.ty==='pod'){cx.fillStyle=fl?'#fff':'#8c94a4';
+    cx.beginPath();cx.arc(0,0,6,0,7);cx.fill();
+    cx.fillStyle='#d8b04a';cx.fillRect(-4,-1.5,8,3);
+    cx.fillStyle='#5c6470';cx.fillRect(-1,-8,2,4);}
+  else if(e.ty==='fairy'){const g=(frame&4)?1:0.7;
+    cx.globalAlpha=0.5*g;cx.fillStyle='#ffe9a8';
+    cx.beginPath();cx.arc(0,0,9,0,7);cx.fill();cx.globalAlpha=1;
+    cx.fillStyle=fl?'#fff':'#ffd76a';
+    cx.beginPath();cx.moveTo(0,-6);cx.lineTo(3,2);cx.lineTo(0,5);cx.lineTo(-3,2);cx.closePath();cx.fill();
+    cx.fillStyle='#fff2c8';cx.fillRect(-7,-1+(frame>>3)%2,4,2);cx.fillRect(3,-1+(frame>>3)%2,4,2);}
+  else if(e.ty==='crystal'){cx.fillStyle=fl?'#fff':'#7ad0e8';
+    cx.beginPath();cx.moveTo(0,-9);cx.lineTo(6,0);cx.lineTo(0,9);cx.lineTo(-6,0);cx.closePath();cx.fill();
+    cx.fillStyle='#b8ecf8';cx.fillRect(-1.5,-5,3,6);}
+  else if(e.ty==='miclus'){cx.fillStyle=fl?'#fff':'#3c6e8c';
+    cx.beginPath();cx.moveTo(0,14);cx.lineTo(9,2);cx.lineTo(9,-6);cx.lineTo(4,-12);
+    cx.lineTo(-4,-12);cx.lineTo(-9,-6);cx.lineTo(-9,2);cx.closePath();cx.fill();
+    cx.fillStyle='#2a5268';cx.fillRect(-9,-2,18,4);
+    cx.fillStyle='#8fd0e8';cx.fillRect(-2,-10,4,6);
+    cx.fillStyle='#d8b04a';cx.fillRect(-6,6,3,3);cx.fillRect(3,6,3,3);}
+  else{cx.fillStyle=fl?'#fff':'#b8543c';cx.fillRect(-5,-5,10,10);}
+  cx.restore();
+}}
+/* ===== 繪製：8 關 Boss ===== */
+function drawBoss(){const b=boss;if(!b)return;
+  const fl=b.flash>0,s=(stage-1)%8;
+  cx.save();cx.translate(b.x,b.y);
+  cx.fillStyle=fl?'#fff':'#565c68';
+  if(s===0){/* Death Walker：步行機甲 */
+    cx.fillStyle=fl?'#fff':'#6e7480';cx.fillRect(-20,-12,40,22);
+    cx.fillStyle='#4c525c';cx.fillRect(-20,-12,40,6);
+    cx.fillStyle=fl?'#fff':'#8c94a4';cx.fillRect(-8,-18,16,10);
+    cx.fillStyle='#d8b04a';cx.fillRect(-3,-16,6,5);
+    cx.fillStyle='#3a3f47';
+    cx.fillRect(-24,8,8,12);cx.fillRect(16,8,8,12);cx.fillRect(-14,10,7,10);cx.fillRect(7,10,7,10);}
+  else if(s===1){/* 城市：雙軸裝甲列車 */
+    cx.fillStyle=fl?'#fff':'#74685c';cx.fillRect(-26,-10,52,18);
+    cx.fillStyle='#57493e';cx.fillRect(-26,-10,52,5);
+    cx.fillStyle=fl?'#fff':'#8c8072';cx.fillRect(-18,-16,36,8);
+    cx.fillStyle='#d8b04a';cx.fillRect(-4,-15,8,5);
+    cx.fillStyle='#3a3f47';for(let i=0;i<5;i++)cx.fillRect(-22+i*10,8,7,6);}
+  else if(s===2){/* 潛艦：Shadow Submarine */
+    cx.fillStyle=fl?'#fff':'#4a6478';cx.beginPath();cx.ellipse(0,2,26,11,0,0,7);cx.fill();
+    cx.fillStyle='#37505f';cx.fillRect(-6,-12,12,10);
+    cx.fillStyle=fl?'#fff':'#6a8ca4';cx.fillRect(-4,-14,8,6);
+    cx.fillStyle='#d8b04a';cx.fillRect(-2,-13,4,4);
+    cx.fillStyle='#2c4250';cx.fillRect(-26,0,52,3);
+    cx.fillStyle='#8fd0e8';cx.fillRect(-16,4,4,3);cx.fillRect(12,4,4,3);}
+  else if(s===3){/* 叢林：要塞 Fort */
+    cx.fillStyle=fl?'#fff':'#6e7a5c';cx.fillRect(-24,-10,48,20);
+    cx.fillStyle='#525e44';cx.fillRect(-24,-10,48,6);
+    cx.fillStyle=fl?'#fff':'#8a9678';
+    cx.fillRect(-24,-16,10,8);cx.fillRect(14,-16,10,8);cx.fillRect(-5,-18,10,10);
+    cx.fillStyle='#d8b04a';cx.fillRect(-2,-16,4,5);
+    cx.fillStyle='#3f4a34';cx.fillRect(-20,6,40,4);}
+  else if(s===4){/* 基地：鑽探戰車 Grand Digger */
+    cx.fillStyle=fl?'#fff':'#7c7468';cx.fillRect(-22,-8,44,18);
+    cx.fillStyle='#5c564c';cx.fillRect(-22,-8,44,5);
+    cx.fillStyle=fl?'#fff':'#a89c88';cx.beginPath();
+    cx.moveTo(0,-20);cx.lineTo(6,-8);cx.lineTo(-6,-8);cx.closePath();cx.fill();
+    cx.fillStyle='#d8b04a';cx.fillRect(-3,-14,6,6);
+    cx.fillStyle='#3f3b34';cx.fillRect(-22,8,44,5);
+    for(let i=0;i<6;i++)cx.fillRect(-20+i*8,9+(frame>>2)%2,4,3);}
+  else if(s===5){/* 峡谷：浮空 continent 核心 */
+    cx.fillStyle=fl?'#fff':'#8a6a94';cx.beginPath();
+    cx.moveTo(0,-18);cx.lineTo(18,-4);cx.lineTo(14,12);cx.lineTo(-14,12);cx.lineTo(-18,-4);
+    cx.closePath();cx.fill();
+    cx.fillStyle='#6d5172';cx.fillRect(-14,-2,28,6);
+    cx.fillStyle=fl?'#fff':'#c98fb8';cx.beginPath();cx.arc(0,2,6,0,7);cx.fill();
+    cx.fillStyle='#fff';cx.fillRect(-2,0,4,4);
+    cx.fillStyle='#57405c';cx.fillRect(-20,10,40,4);}
+  else if(s===6){/* 冰原：ICE fortress */
+    cx.fillStyle=fl?'#fff':'#a8c4cf';cx.fillRect(-24,-10,48,20);
+    cx.fillStyle='#7fa0ae';cx.fillRect(-24,-10,48,5);
+    cx.fillStyle=fl?'#fff':'#cfe2ea';
+    cx.beginPath();cx.moveTo(-24,-10);cx.lineTo(-16,-18);cx.lineTo(-8,-10);cx.closePath();cx.fill();
+    cx.beginPath();cx.moveTo(8,-10);cx.lineTo(16,-18);cx.lineTo(24,-10);cx.closePath();cx.fill();
+    cx.fillStyle='#3f6472';cx.fillRect(-4,-16,8,8);
+    cx.fillStyle='#8fd0e8';cx.fillRect(-2,-14,4,4);
+    cx.fillStyle='#5c7d8c';cx.fillRect(-24,6,48,4);}
+  else{/* 終點：Final Core */
+    cx.fillStyle=fl?'#fff':'#7c4a40';cx.fillRect(-26,-12,52,24);
+    cx.fillStyle='#5c352e';cx.fillRect(-26,-12,52,7);
+    cx.fillStyle=fl?'#fff':'#96544a';cx.fillRect(-16,-20,32,12);
+    cx.fillStyle='#3c2422';cx.fillRect(-26,8,52,6);
+    const pu=(frame&8)?1:0.75;
+    cx.fillStyle='#ff6a4a';cx.globalAlpha=pu;
+    cx.beginPath();cx.arc(0,0,8,0,7);cx.fill();cx.globalAlpha=1;
+    cx.fillStyle='#ffd28a';cx.beginPath();cx.arc(0,0,4,0,7);cx.fill();
+    cx.fillStyle='#d8b04a';cx.fillRect(-22,-16,5,5);cx.fillRect(17,-16,5,5);}
+  /* 損傷閃光 */
+  if(b.hp<b.maxhp*0.35&&(frame&4)){cx.globalAlpha=0.3;cx.fillStyle='#ff8c42';
+    cx.beginPath();cx.arc(0,0,20,0,7);cx.fill();cx.globalAlpha=1;}
+  cx.restore();
+  /* 血條 */
+  const bw=44;
+  cx.fillStyle='#222';cx.fillRect(W/2-bw/2,17,bw,3);
+  cx.fillStyle=b.hp<b.maxhp*0.3?'#ff5c5c':'#ffd24a';
+  cx.fillRect(W/2-bw/2,17,bw*Math.max(0,b.hp/b.maxhp),3);
+}
+/* ===== 繪製：子彈／道具／粒子 ===== */
+function drawBullets(){
+  for(const b of bullets){
+    if(b.k==='l'){cx.fillStyle=b.n>=3?'#b88cff':'#8cd0ff';
+      cx.fillRect(b.x-1,b.y-4,2,8);cx.fillStyle='#fff';cx.fillRect(b.x-0.5,b.y-3,1,5);}
+    else if(b.k==='p'){cx.fillStyle='#c88cff';cx.beginPath();cx.arc(b.x,b.y,3,0,7);cx.fill();
+      cx.fillStyle='#f0d8ff';cx.fillRect(b.x-1,b.y-1,2,2);}
+    else if(b.k==='m'){cx.fillStyle='#ffd24a';cx.fillRect(b.x-1,b.y-3,2,6);
+      cx.fillStyle='#ff8c42';cx.fillRect(b.x-0.5,b.y+3,1,3);}
+    else{cx.fillStyle='#d8e8f4';cx.fillRect(b.x-1,b.y-3,2,6);}
+  }
+  for(const b of ebullets){
+    cx.fillStyle='#ff8c42';cx.beginPath();cx.arc(b.x,b.y,2.6,0,7);cx.fill();
+    cx.fillStyle='#ffe9a8';cx.fillRect(b.x-1,b.y-1,2,2);}
+}
+function drawItems(){for(const it of items){
+  cx.save();cx.translate(it.x,it.y);
+  if(it.ty==='pw'){const col=it.kind==='laser'?'#b88cff':it.kind==='plasma'?'#ff8c6a':'#8cd0ff';
+    cx.fillStyle=col;cx.fillRect(-5,-4,10,8);
+    cx.fillStyle='#1c2430';cx.fillRect(-3.5,-2.5,7,5);
+    txt(it.kind==='laser'?'L':it.kind==='plasma'?'P':'V',0,-3,'#fff','center',6);}
+  else if(it.ty==='ms'){cx.fillStyle='#ffd24a';cx.fillRect(-4,-4,8,8);
+    cx.fillStyle='#8c5c1c';cx.fillRect(-2,-2,4,4);}
+  else if(it.ty==='bn'){cx.fillStyle=it.kind==='S'?'#8cd0ff':'#ff9c6a';
+    cx.beginPath();cx.arc(0,0,4.5,0,7);cx.fill();
+    cx.fillStyle='#1c2430';cx.fillRect(-1,-3,2,6);}
+  else if(it.ty==='mg'){cx.fillStyle='#ffd24a';cx.beginPath();cx.arc(0,0,4.5,0,7);cx.fill();
+    cx.fillStyle='#b08c2a';cx.fillRect(-1.5,-1.5,3,3);}
+  else if(it.ty==='mb'){cx.fillStyle='#6ab0ff';cx.beginPath();cx.arc(0,0,4.5,0,7);cx.fill();
+    cx.fillStyle='#2a5cb0';cx.fillRect(-1.5,-1.5,3,3);}
+  else if(it.ty==='life'){cx.fillStyle='#8aff9c';
+    cx.beginPath();cx.moveTo(0,-5);cx.lineTo(4,3);cx.lineTo(-4,3);cx.closePath();cx.fill();
+    txt('1UP',0,4,'#8aff9c','center',5);}
+  cx.restore();
+}}
+function drawParts(){for(const q of parts){
+  cx.globalAlpha=Math.min(1,q.life/14);cx.fillStyle=q.c;
+  cx.fillRect(q.x-q.r,q.y-q.r,q.r*2,q.r*2);}
+  cx.globalAlpha=1;}
+/* ===== HUD ===== */
+const DIFFN=['EASY','NORMAL','HARD','V.HARD'];
+function drawHUD(){
+  cx.fillStyle='rgba(10,14,20,0.82)';cx.fillRect(0,0,W,14);
+  txt('M'+stage+(loop>1?' L'+loop:''),3,3,'#8cd0ff','left',7);
+  txt(theme().n,W/2,3,'#5c7488','center',6);
+  txt(DIFFN[diff],W-3,3,'#d8b04a','right',6);
+  txt(''+score,3,42,'#fff','left',7);
+  txt('HI '+Math.max(hi,score),W-3,42,'#8c94a4','right',6);
+  /* 底欄：命數／炸彈／武器／飛彈／勳章 */
+  cx.fillStyle='rgba(10,14,20,0.82)';cx.fillRect(0,H-12,W,12);
+  for(let i=0;i<Math.min(6,lives);i++){cx.fillStyle='#8cd0ff';
+    cx.beginPath();cx.moveTo(5+i*9,H-4);cx.lineTo(9+i*9,H-9);cx.lineTo(12+i*9,H-4);cx.closePath();cx.fill();}
+  txt('×'+lives,5+Math.min(6,lives)*9+2,H-10,'#8cd0ff','left',6);
+  for(let i=0;i<bstock.length;i++){const k=bstock[i];
+    cx.fillStyle=k==='S'?'#8cd0ff':'#ff9c6a';
+    cx.beginPath();cx.arc(W/2-24+i*10,H-6,3.4,0,7);cx.fill();
+    cx.fillStyle='#101820';cx.fillRect(W/2-25+i*10,H-8,2,4);}
+  const wc=weapon==='laser'?'L':weapon==='plasma'?'P':'V';
+  txt(wc+wl[weapon],W-30,H-10,'#8cd0ff','right',7);
+  txt('M'+wm,W-3,H-10,'#ffd24a','right',7);
+  txt('G'+medalG+' B'+medalB,W/2+22,H-10,'#d8b04a','left',6);
+  if(warningT>0&&(warningT>>3)&1){
+    cx.globalAlpha=0.85;txtC('!! WARNING !!',H/2-40,'#ff5c5c',13);cx.globalAlpha=1;}
+}
+/* ===== 畫面 ===== */
+function drawTitle(){
+  drawBG();
+  cx.fillStyle='rgba(8,12,18,0.55)';cx.fillRect(0,0,W,H);
+  txtC('RAIDEN',H*0.16,'#ffd24a',26);
+  txtC('Ⅱ',H*0.16+26,'#ff8c42',26);
+  txtC('TRIBUTE REPLICA',H*0.16+54,'#8cd0ff',7);
+  /* 難度選擇 */
+  const dy=H*0.46;
+  txt('DIFFICULTY',W/2,dy-16,'#5c7488','center',7);
+  for(let i=0;i<4;i++){const sel=i===selDiff;
+    txt(DIFFN[i],W/2,dy+i*13,sel?'#ffd24a':'#5c7488','center',sel?9:7);
+    if(sel){txt('▶',W/2-34,dy+i*13,'#ffd24a','center',9);txt('◀',W/2+34,dy+i*13,'#ffd24a','center',9);}}
+  txt('HI-SCORE  '+Math.max(hi,score),W/2,H*0.74,'#8c94a4','center',7);
+  if((frame>>4)&1)txtC('PRESS ENTER',H*0.82,'#fff',9);
+  txt('←→ DIFFICULTY · ENTER START',W/2,H-24,'#44505e','center',6);
+  txt('ARROWS/WASD MOVE · Z/SPACE FIRE',W/2,H-16,'#44505e','center',6);
+  txt('B/BTN BOMB · P PAUSE · M MUTE',W/2,H-8,'#44505e','center',6);
+}
+function drawIntro(){
+  drawBG();
+  const t=1-introT/90;
+  txtC('MISSION '+stage,H*0.4,'#ffd24a',20);
+  txtC(theme().n,H*0.4+24,'#8cd0ff',10);
+  txtC(loop>1?'LOOP '+loop:'1992 SEIBU',H*0.4+38,'#5c7488',7);
+  if(t>0.6&&(frame>>3)&1)txtC('READY',H*0.62,'#fff',9);
+}
+function drawClear(){
+  drawBG();
+  cx.fillStyle='rgba(8,12,18,0.5)';cx.fillRect(0,0,W,H);
+  txtC('MISSION '+stage+' CLEAR',H*0.24,'#ffd24a',14);
+  txtC(theme().n,H*0.24+20,'#8cd0ff',8);
+  txtC('GOLD MEDAL  ×'+medalG+'   '+medalG*500,H*0.42,'#ffd24a',8);
+  txtC('BLUE MEDAL  ×'+medalB+'   '+medalB*3000,H*0.42+12,'#6ab0ff',8);
+  txtC('BONUS  '+(medalG*500+medalB*3000),H*0.42+26,'#fff',8);
+  if(clearT<90)txtC(stage>=8?'FINAL MISSION…':'NEXT →',H*0.7,'#fff',8);
+}
+function drawEnding(){
+  drawBG();
+  cx.fillStyle='rgba(8,12,18,0.62)';cx.fillRect(0,0,W,H);
+  txtC('MISSION COMPLETE',H*0.14,'#ffd24a',14);
+  txtC('★ ENDING ★',H*0.14+20,'#ff8c42',9);
+  const lines=['雷電號穿過終點基地的廢墟，','向上爬升——','家園的輪廓浮現在雲海之下。','','「乾得好，小夥子。」','通訊裡傳來隊長的声音。','','但雷達室深處，','敵軍的增援訊號正在集合……','','LOOP '+loop+' — 再次出擊。'];
+  for(let i=0;i<lines.length;i++)
+    txtC(lines[i],H*0.3+i*13,i<4?'#c8d4e0':i<7?'#8cd0ff':'#d8b04a',7);
+  if((frame>>4)&1)txtC('ENTER — LOOP '+(loop+1),H*0.88,'#fff',8);
+}
+function drawOver(){
+  drawBG();
+  cx.fillStyle='rgba(8,12,18,0.6)';cx.fillRect(0,0,W,H);
+  txtC('GAME OVER',H*0.3,'#ff5c5c',18);
+  const secs=Math.ceil(overT/60);
+  if(overT>60){
+    txtC('CONTINUE',H*0.46,'#fff',11);
+    txtC(''+secs,H*0.46+18,'#ffd24a',20);}
+  else txtC('CONTINUE?',H*0.46,'#fff',11);
+  txtC('ENTER CONTINUE · ESC TITLE',H*0.66,'#8c94a4',7);
+  txtC('SCORE '+score,W/2,H*0.74,'#c8d4e0',8);
+}
+function drawPause(){
+  cx.fillStyle='rgba(8,12,18,0.55)';cx.fillRect(0,H/2-24,W,48);
+  txtC('PAUSED',H/2-16,'#fff',13);
+  txtC('P RESUME · M MUTE'+(muted?'':''),H/2+4,'#8c94a4',7);
+}
+/* ===== 主更新 ===== */
+function fireCadence(){const p=player;if(!p)return;
+  p.cd--;p.mcd--;
+  const firing=down('Space')||down('KeyZ')||tMove;
+  if(firing&&p.cd<=0){firePrimary();p.cd=diff===0?10:diff===3?7:8;}
+  if(firing&&wm>0&&p.mcd<=0){fireMissile();p.mcd=20;}
+}
+function resumeCheckpoint(){
+  enemies.length=0;ebullets.length=0;items.length=0;boss=null;
+  waveI=cpWave;
+  stageT=cpWave>0&&waves[cpWave]?waves[cpWave].t:0;
+  player=makePlayer();state='play';
+}
+function doContinue(){
+  lives=3;bstock=['N','N','N'];weapon='vulcan';power=1;wl[weapon]=1;wm=1;
+  medalG=0;medalB=0;
+  hi=Math.max(hi,score);
+  resumeCheckpoint();
+}
+function update(){
+  frame++;
+  if(shake>0)shake*=0.85;
+  if(shake<0.4)shake=0;
+  updBG();updBgm();
+  if(state==='title'){/* onKey 處理難度／開始；觸控點按開始 */
+    return;}
+  if(state==='intro'){introT--;if(introT<=0)state='play';return;}
+  if(state==='clear'){clearT--;
+    if(clearT<=0){
+      if(stage>=8){state='ending';}
+      else{stage++;startStage(stage);}}
+    updParts();return;}
+  if(state==='ending'){
+    return;}
+  if(state==='over'){overT--;
+    if(overT<=0){overT=0;}
+    return;}
+  /* play */
+  stageT++;
+  updPlayer();fireCadence();updEnemies();
+  if(boss)updBoss();
+  updBullets();updItems();updParts();updWaves();
+  /* Boss 登場：波次跑完後 */
+  if(!boss&&waveI>=waves.length&&stageT>lastWaveT()+140)spawnBoss();
+}
+function lastWaveT(){let m=0;for(const w of waves)m=Math.max(m,w.t);return m;}
+/* ===== 主繪製 ===== */
+function draw(){
+  cx.save();
+  if(shake>0)cx.translate(rnd(-shake,shake)*0.4,rnd(-shake,shake)*0.4);
+  if(state==='title'){drawTitle();cx.restore();return;}
+  if(state==='intro'){drawIntro();cx.restore();return;}
+  if(state==='clear'){drawClear();drawParts();cx.restore();return;}
+  if(state==='ending'){drawEnding();cx.restore();return;}
+  if(state==='over'){drawOver();cx.restore();return;}
+  drawBG();
+  drawItems();
+  drawEnemies();
+  if(boss)drawBoss();
+  drawPlayer();
+  drawBullets();
+  drawParts();
+  drawHUD();
+  if(paused)drawPause();
+  cx.restore();
+}
+/* ===== 迴圈 ===== */
+function tick(t){requestAnimationFrame(tick);
+  acc+=t-lastT;lastT=t;
+  let n=0;
+  while(acc>=STEP&&n<4){acc-=STEP;n++;if(!paused)update();}
+  draw();}
+let acc=0,lastT=0;
+const STEP=1000/60;
+/* hi 載入＋啟動 */
+hi=+(localStorage.getItem('raiden2_hi')||0);
+setInterval(()=>{try{localStorage.setItem('raiden2_hi',''+Math.max(hi,score));}catch(e){}},4000);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
