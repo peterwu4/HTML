@@ -389,7 +389,7 @@ function update(){
   stageT++;
   updPlayer();fireCadence();updEnemies();
   if(boss)updBoss();
-  updBullets();updItems();updParts();updWaves();
+  updBullets();collide();updItems();updParts();updWaves();
   /* Boss 登場：波次跑完後 */
   if(!boss&&waveI>=waves.length&&stageT>lastWaveT()+140)spawnBoss();
 }

@@ -155,6 +155,13 @@ try {
   T.fireBomb();
   assert(T.ebullets.length === 0, 'N bomb clears enemy bullets');
 
+  /* 4d. collision is wired: an enemy bullet touching the player costs a life */
+  T.player.inv = 0;
+  const lv0 = T.lives;
+  T.ebullets.push({ x: T.player.x, y: T.player.y, vx: 0, vy: 0, r: 2 });
+  frames(2);
+  assert(T.lives < lv0, 'enemy bullet damages the player (collision wired)');
+
   /* 5. movement + shooting run without errors */
   key('ArrowLeft'); key('KeyZ');
   frames(120);
